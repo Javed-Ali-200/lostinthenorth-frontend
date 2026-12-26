@@ -1,39 +1,27 @@
-'use client';
-
-import { Mail, Phone, Facebook, Instagram, Youtube, Twitter } from 'lucide-react';
+import Link from 'next/link';
+import { Mail, Phone } from 'lucide-react';
+import SocialLinks from './SocialLinks';
+import { SITE } from '@/lib/site';
 
 export default function TopBar() {
+    const link = 'text-xs font-bold uppercase tracking-widest hover:text-accent-light';
     return (
-        <div className="bg-[#00748c] text-white py-2 px-6 hidden lg:block">
-            <div className="container-max flex items-center justify-between">
-                {/* Left Side: Tagline */}
-                <p className="text-[13px] font-medium tracking-wide">
-                    Experience the <span className="font-bold uppercase">Great North</span> with the <span className="font-bold border-b border-white">Premier Expedition Team</span> in Pakistan
+        <div className="hidden bg-primary-dark px-6 py-2 text-white lg:block">
+            <div className="container-max flex items-center justify-between gap-6">
+                <p className="hidden text-[13px] font-medium tracking-wide xl:block">
+                    Experience the <span className="font-bold uppercase">Great North</span> with the premier expedition team in Pakistan
                 </p>
-
-                {/* Right Side: Contact & Socials */}
-                <div className="flex items-center gap-8">
-                    {/* Contact Info */}
-                    <div className="flex items-center gap-6 text-[13px]">
-                        <a href="mailto:lostinthenorth22@gmail.com" className="flex items-center gap-2 hover:text-white/80 transition-colors">
-                            <Mail size={14} />
-                            <span>lostinthenorth22@gmail.com</span>
-                        </a>
-                        <a href="tel:+923443845506" className="flex items-center gap-2 hover:text-white/80 transition-colors">
-                            <div className="bg-[#d4a853] p-1 rounded-sm rotate-[25deg]">
-                                <Phone size={12} className="-rotate-[25deg] fill-white text-[#d4a853]" />
-                            </div>
-                            <span className="font-bold">+92 344 3845506</span>
-                        </a>
-                    </div>
-
-                    {/* Social Icons */}
-                    <div className="flex items-center gap-3">
-                        <Facebook size={16} className="cursor-pointer hover:text-white/80 transition-colors" />
-                        <Instagram size={16} className="cursor-pointer hover:text-white/80 transition-colors" />
-                        <Youtube size={16} className="cursor-pointer hover:text-white/80 transition-colors" />
-                        <Twitter size={16} className="cursor-pointer hover:text-white/80 transition-colors" />
-                    </div>
+                <div className="ml-auto flex items-center gap-5 text-[13px]">
+                    <a href={`mailto:${SITE.email}`} className="flex items-center gap-2 hover:text-accent-light">
+                        <Mail size={13} aria-hidden /> {SITE.email}
+                    </a>
+                    <a href={SITE.phoneHref} className="flex items-center gap-2 font-bold hover:text-accent-light">
+                        <Phone size={13} aria-hidden /> {SITE.phone}
+                    </a>
+                    <span className="h-4 w-px bg-white/25" />
+                    <Link href="/about" className={link}>About</Link>
+                    <Link href="/contact" className={link}>Contact</Link>
+                    <SocialLinks className="hover:text-accent-light" />
                 </div>
             </div>
         </div>

@@ -1,64 +1,85 @@
-import { tourApi } from '@/services/api';
-import ServiceCard from '@/components/shared/ServiceCard';
-import type { Tour } from '@/types';
+import { Suspense } from 'react';
+import { Map } from 'lucide-react';
+import ListingFilters from '@/components/listing/ListingFilters';
+import Results from '@/components/listing/Results';
+import { TourCard } from '@/components/shared/cards';
+import PageHeader from '@/components/ui/PageHeader';
+import { CardGridSkeleton } from '@/components/ui/Skeleton';
+import { getTours } from '@/lib/data';
+import { isDateInput } from '@/lib/date';
+import { PRICE_SORTS, matchesText, param, sortByPrice, type SearchParams } from '@/lib/filters';
+import { unsplash } from '@/lib/images';
+import { formatDate } from '@/lib/utils';
 
-export const metadata = { title: 'Tours – The Lost in the North' };
+export const metadata = {
+    title: 'Tours',
+    description: 'Discover handcrafted adventures through the most stunning landscapes of Northern Pakistan.',
+};
 
-async function getTours() {
-    try {
-        const res = await tourApi.getAll();
-        return res.data.data;
-    } catch {
-        return [];
-    }
-}
+const DURATIONS = [
+    { value: '', label: 'Any duration', test: () => true },
+    { value: 'short', label: '1–3 days', test: (d: number) => d <= 3 },
+    { value: 'week', label: '4–7 days', test: (d: number) => d >= 4 && d <= 7 },
+    { value: 'long', label: '8+ days', test: (d: number) => d >= 8 },
+];
 
-export default async function ToursPage() {
-    const tours = await getTours();
+interface Filters { search: string; duration: string; sort: string; dates: Record<string, string> }
+
+async function TourResults({ search, duration, sort, dates }: Filters) {
+    const all = await getTours();
+    const inRange = DURATIONS.find((d) => d.value === duration)?.test ?? (() => true);
+    const tours = sortByPrice(
+        all.filter((t) => matchesText(search, t.title, t.location, t.description) && inRange(t.duration)),
+        sort,
+        (t) => t.price,
+    );
+    const query = new URLSearchParams(Object.entries(dates).filter(([, v]) => v)).toString();
 
     return (
-        <div className="pt-20">
-            {/* Page header */}
-            <div className="bg-dark text-white section-padding">
-                <div className="container-max">
-                    <span className="text-gold text-sm uppercase tracking-widest">Explore</span>
-                    <h1 className="font-display text-4xl md:text-5xl font-bold mt-2 mb-4">
-                        Our Tours
-                    </h1>
-                    <p className="text-gray-400 max-w-lg">
-                        Discover handcrafted adventures through the most stunning landscapes of Northern Pakistan.
-                    </p>
-                </div>
-            </div>
+        <Results count={tours.length} total={all.length} noun="tours" icon={Map} clearHref="/tours">
+            {tours.map((tour) => <TourCard key={tour.id} tour={tour} query={query && `?${query}`} />)}
+        </Results>
+    );
+}
 
-            {/* Tours grid */}
-            <section className="section-padding bg-stone-50">
-                <div className="container-max">
-                    {tours.length === 0 ? (
-                        <div className="text-center py-20 text-gray-400">
-                            <p className="text-4xl mb-4">🏔️</p>
-                            <p className="text-lg">No tours available right now. Check back soon!</p>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {tours.map((tour: Tour) => (
-                                <ServiceCard
-                                    key={tour.id}
-                                    id={tour.id}
-                                    type="tour"
-                                    image={tour.images?.[0] || ''}
-                                    title={tour.title}
-                                    location={tour.location}
-                                    duration={tour.duration}
-                                    price={tour.price}
-                                    description={tour.description}
-                                    featured={tour.featured}
-                                />
-                            ))}
-                        </div>
+export default async function ToursPage({ searchParams }: { searchParams: SearchParams }) {
+    const query = await searchParams;
+    const search = param(query.search);
+    const duration = param(query.duration);
+    const sort = param(query.sort);
+    const startDate = isDateInput(query.startDate) ? query.startDate : '';
+    const endDate = isDateInput(query.endDate) ? query.endDate : '';
+
+    return (
+        <>
+            <PageHeader
+                image={unsplash('photo-1527668752968-14dc70a27c95', 2000)}
+                eyebrow="Explore"
+                title="Our Tours"
+                description="Discover handcrafted adventures through the most stunning landscapes of Northern Pakistan."
+            />
+            <div className="container-max px-4 pb-16 lg:px-8">
+                <ListingFilters
+                    action="/tours"
+                    search={search}
+                    placeholder="Search by destination or tour name"
+                    selects={[
+                        { name: 'duration', label: 'Duration', value: duration, options: DURATIONS },
+                        { name: 'sort', label: 'Sort by', value: sort, options: PRICE_SORTS },
+                    ]}
+                    hidden={{ startDate, endDate }}
+                />
+                <section className="pt-8" aria-label="Tour results">
+                    {startDate && endDate && (
+                        <p className="mb-4 rounded-xl bg-surface-alt px-4 py-3 text-sm">
+                            Travel dates <strong>{formatDate(startDate)} – {formatDate(endDate)}</strong> will be filled in when you book.
+                        </p>
                     )}
-                </div>
-            </section>
-        </div>
+                    <Suspense key={`${search}|${duration}|${sort}`} fallback={<CardGridSkeleton />}>
+                        <TourResults search={search} duration={duration} sort={sort} dates={{ startDate, endDate }} />
+                    </Suspense>
+                </section>
+            </div>
+        </>
     );
 }

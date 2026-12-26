@@ -1,88 +1,56 @@
-'use client';
-
-import Image from 'next/image';
 import Link from 'next/link';
-import { Calendar, Users, Star, ArrowRight } from 'lucide-react';
+import { ArrowRight, Calendar, Gauge, Star, Users } from 'lucide-react';
+import BookButton from '@/components/booking/BookButton';
+import SmartImage from '@/components/ui/SmartImage';
+import WishlistButton from '@/components/shared/WishlistButton';
+import { primaryImage } from '@/lib/images';
 import { formatPrice } from '@/lib/utils';
 import type { Trekking } from '@/types';
 
-interface TrekkingCardProps {
-    trek: Trekking;
-}
+const POPULAR_REVIEWS = 60;
 
-export default function TrekkingCard({ trek }: TrekkingCardProps) {
-    // Determine badge
-    const isSoldOut = !trek.available;
-    const isPopular = trek.reviewsCount > 60;
-    const isEarlyBird = trek.featured;
+export default function TrekkingCard({ trek }: { trek: Trekking }) {
+    const badge = !trek.available ? 'Sold out' : trek.featured ? 'Featured' : trek.reviewsCount > POPULAR_REVIEWS ? 'Popular' : null;
+    const facts = [
+        { icon: Calendar, text: `${trek.duration} days` },
+        { icon: Users, text: `Up to ${trek.maxGroupSize} people` },
+        { icon: Gauge, text: trek.difficulty },
+        { icon: Star, text: `${trek.rating} (${trek.reviewsCount})` },
+    ];
 
     return (
-        <div className="group bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-            {/* Image Section */}
-            <div className="relative h-64 overflow-hidden">
-                <Image
-                    src={trek.image || '/images/placeholder-trek.jpg'}
-                    alt={trek.title}
-                    fill
-                    className="object-cover group-hover:scale-110 transition-transform duration-700"
-                />
-                
-                {/* Badges */}
-                <div className="absolute top-4 left-4 flex flex-col gap-2">
-                    {isSoldOut ? (
-                        <span className="px-3 py-1 bg-red-500 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-lg rotate-[-5deg]">Sold Out</span>
-                    ) : isEarlyBird ? (
-                        <span className="px-3 py-1 bg-indigo-600 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-lg rotate-[-5deg]">Early Bird</span>
-                    ) : isPopular ? (
-                        <span className="px-3 py-1 bg-teal-500 text-white text-[10px] font-bold uppercase tracking-wider rounded-md shadow-lg rotate-[-5deg]">Popular</span>
-                    ) : null}
+        <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-card-hover">
+            <div className="relative h-56 overflow-hidden bg-surface-alt">
+                <SmartImage src={primaryImage(trek)} alt={trek.title} fill sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
+                {badge && <span className="badge absolute left-3 top-3 bg-dark text-white">{badge}</span>}
+                <div className="absolute right-3 top-3">
+                    <WishlistButton itemKey={`trekking:${trek.id}`} title={trek.title} />
                 </div>
-
-                {/* Price Badge */}
-                <div className="absolute top-4 right-4 bg-green-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-lg flex items-center gap-1">
-                    <span className="line-through opacity-70 text-[10px]">{formatPrice(trek.price * 1.2)}</span>
-                    <span>{formatPrice(trek.price)}</span>
-                </div>
+                <p className="absolute bottom-3 right-3 rounded-full bg-accent px-3 py-1 text-sm font-bold text-white shadow-lg">{formatPrice(trek.price)}</p>
             </div>
 
-            {/* Content Section */}
-            <div className="p-6">
-                <h3 className="font-display text-xl font-bold text-dark mb-4 line-clamp-2 min-h-[3.5rem] group-hover:text-teal transition-colors">
-                    {trek.title}
+            <div className="flex flex-grow flex-col p-5">
+                <h3 className="font-display mb-4 line-clamp-2 min-h-[3.5rem] text-xl font-bold">
+                    <Link href={`/trekking/${trek.id}`} className="hover:text-accent">{trek.title}</Link>
                 </h3>
-
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                    <div className="flex items-center gap-2 text-gray-500 text-xs">
-                        <Calendar size={14} className="text-teal" />
-                        <span>{trek.duration} Days</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-gray-500 text-xs">
-                        <Users size={14} className="text-teal" />
-                        <span>{trek.maxGroupSize - 4}-{trek.maxGroupSize} people</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-gray-500 text-xs text-capitalize">
-                        <span className="w-2 h-2 rounded-full bg-orange-400"></span>
-                        <span>{trek.difficulty}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs">
-                        <Star size={14} className="text-yellow-400 fill-yellow-400" />
-                        <span className="font-bold text-dark">{trek.rating}</span>
-                        <span className="text-gray-400">({trek.reviewsCount})</span>
-                    </div>
-                </div>
-
-                <div className="flex flex-col gap-2 pt-2 border-t border-gray-50">
-                    <Link
-                        href={`/trekking/${trek.id}`}
-                        className="w-full flex items-center justify-center gap-2 py-3 bg-teal text-white rounded-xl font-bold text-sm hover:bg-dark transition-colors shadow-sm"
-                    >
-                        View Details <ArrowRight size={14} />
+                <ul className="mb-5 grid grid-cols-2 gap-3 text-xs text-text-muted">
+                    {facts.map(({ icon: Icon, text }) => (
+                        <li key={text} className="flex items-center gap-2"><Icon size={14} className="shrink-0 text-accent" aria-hidden /> {text}</li>
+                    ))}
+                </ul>
+                <div className="mt-auto grid grid-cols-2 gap-2 border-t border-border pt-4">
+                    <Link href={`/trekking/${trek.id}`} className="btn btn-primary !px-3">
+                        Details <ArrowRight size={14} aria-hidden />
                     </Link>
-                    <button className="w-full py-3 bg-white text-teal border border-teal/20 rounded-xl font-bold text-sm hover:bg-teal/5 transition-colors">
-                        Quick Book
-                    </button>
+                    <BookButton
+                        disabled={!trek.available}
+                        className="btn btn-outline !px-3"
+                        subject={{ serviceId: trek.id, serviceType: 'TREKKING', serviceTitle: trek.title, pricePerUnit: trek.price, maxPeople: trek.maxGroupSize, durationDays: trek.duration }}
+                    >
+                        Quick book
+                    </BookButton>
                 </div>
             </div>
-        </div>
+        </article>
     );
 }

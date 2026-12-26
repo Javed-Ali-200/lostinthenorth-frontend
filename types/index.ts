@@ -6,15 +6,16 @@ export interface Tour {
     price: number;
     duration: number; // days
     location: string;
+    image?: string | null;
     images: string[];
     featured: boolean;
-    itinerary?: string; // JSON string
+    itinerary?: string | null; // JSON string
     included: string[];
     excluded: string[];
     maxGroupSize: number;
     available: boolean;
-    createdAt: string;
-    updatedAt: string;
+    createdAt: Date | string;
+    updatedAt: Date | string;
 }
 
 // ─── Trekking Types ─────────────────────────────────────────────────────────────
@@ -31,15 +32,15 @@ export interface Trekking {
     rating: number;
     reviewsCount: number;
     featured: boolean;
-    itinerary?: string; // JSON string
+    itinerary?: string | null; // JSON string
     included: string[];
     excluded: string[];
     highlights: string[];
     locationTags: string[];
     maxGroupSize: number;
     available: boolean;
-    createdAt: string;
-    updatedAt: string;
+    createdAt: Date | string;
+    updatedAt: Date | string;
 }
 
 // ─── Hotel Types ───────────────────────────────────────────────────────────────
@@ -49,16 +50,17 @@ export interface Hotel {
     location: string;
     description: string;
     pricePerNight: number;
+    image?: string | null;
     images: string[];
     amenities: string[];
     rating: number;
     roomTypes: string[];
     available: boolean;
-    address?: string;
-    phone?: string;
-    email?: string;
-    createdAt: string;
-    updatedAt: string;
+    address?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    createdAt: Date | string;
+    updatedAt: Date | string;
 }
 
 // ─── Car Types ──────────────────────────────────────────────────────────────
@@ -74,13 +76,13 @@ export interface Car {
     transmission: string;
     fuelType: string;
     available: boolean;
-    createdAt: string;
-    updatedAt: string;
+    createdAt: Date | string;
+    updatedAt: Date | string;
 }
 
 // ─── Booking Types ─────────────────────────────────────────────────────────────
 export type ServiceType = 'TOUR' | 'HOTEL' | 'CAR' | 'OFFER' | 'TREKKING';
-export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
+export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'EXPEDITION_LIVE' | 'COMPLETED' | 'CANCELLED';
 export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'REFUNDED' | 'FAILED';
 
 export interface Booking {
@@ -97,14 +99,15 @@ export interface Booking {
     numberOfPeople: number;
     status: BookingStatus;
     paymentStatus: PaymentStatus;
-    specialRequests?: string;
+    specialRequests?: string | null;
     addOns: string[];
     tour?: Tour;
     hotel?: Hotel;
     car?: Car;
     trekking?: Trekking;
-    createdAt: string;
-    updatedAt: string;
+    offer?: { id: string; title: string } | null;
+    createdAt: Date | string;
+    updatedAt: Date | string;
 }
 
 export interface BookingFormData {
@@ -133,14 +136,15 @@ export interface CustomTrip {
     activities: string;
     totalPrice: number;
     status: CustomTripStatus;
-    adminNotes?: string;
-    startDate?: string;
+    adminNotes?: string | null;
+    startDate?: string | null;
     numberOfPeople: number;
-    posterImage?: string;
-    hotel?: Hotel;
-    car?: Car;
-    createdAt: string;
-    updatedAt: string;
+    posterImage?: string | null;
+    image?: string | null;
+    hotel?: Hotel | null;
+    car?: Car | null;
+    createdAt: Date | string;
+    updatedAt: Date | string;
 }
 
 // ─── Admin Types ────────────────────────────────────────────────────────────
@@ -175,4 +179,15 @@ export interface ItineraryDay {
     title: string;
     description: string;
     activities?: string[];
+}
+
+// ─── Admin dashboard ──────────────────────────────────────────────────────────
+export interface AdminStats {
+    tours: number;
+    trekkings: number;
+    hotels: number;
+    cars: number;
+    bookings: number;
+    pendingBookings: number;
+    customTrips: number;
 }

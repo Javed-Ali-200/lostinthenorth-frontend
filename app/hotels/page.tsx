@@ -1,61 +1,59 @@
-import { hotelApi } from '@/services/api';
-import ServiceCard from '@/components/shared/ServiceCard';
-import type { Hotel } from '@/types';
+import { Suspense } from 'react';
+import { Hotel as HotelIcon } from 'lucide-react';
+import ListingFilters from '@/components/listing/ListingFilters';
+import Results from '@/components/listing/Results';
+import { HotelCard } from '@/components/shared/cards';
+import PageHeader from '@/components/ui/PageHeader';
+import { CardGridSkeleton } from '@/components/ui/Skeleton';
+import { getHotels } from '@/lib/data';
+import { PRICE_SORTS, matchesText, param, sortByPrice, type SearchParams } from '@/lib/filters';
+import { unsplash } from '@/lib/images';
 
-export const metadata = { title: 'Hotels – The Lost in the North' };
+export const metadata = {
+    title: 'Hotels',
+    description: 'Carefully selected hotels and guesthouses in the most beautiful locations of Northern Pakistan.',
+};
 
-async function getHotels() {
-    try {
-        const res = await hotelApi.getAll();
-        return res.data.data;
-    } catch {
-        return [];
-    }
+async function HotelResults({ search, sort }: { search: string; sort: string }) {
+    const all = await getHotels();
+    const hotels = sortByPrice(
+        all.filter((h) => matchesText(search, h.name, h.location, h.amenities)),
+        sort,
+        (h) => h.pricePerNight,
+    );
+    return (
+        <Results count={hotels.length} total={all.length} noun="hotels" icon={HotelIcon} clearHref="/hotels">
+            {hotels.map((hotel) => <HotelCard key={hotel.id} hotel={hotel} />)}
+        </Results>
+    );
 }
 
-export default async function HotelsPage() {
-    const hotels = await getHotels();
+export default async function HotelsPage({ searchParams }: { searchParams: SearchParams }) {
+    const query = await searchParams;
+    const search = param(query.search);
+    const sort = param(query.sort);
 
     return (
-        <div className="pt-20">
-            <div className="bg-dark text-white section-padding">
-                <div className="container-max">
-                    <span className="text-gold text-sm uppercase tracking-widest">Accommodation</span>
-                    <h1 className="font-display text-4xl md:text-5xl font-bold mt-2 mb-4">
-                        Our Hotels
-                    </h1>
-                    <p className="text-gray-400 max-w-lg">
-                        Carefully selected hotels and guesthouses in the most beautiful locations of the North.
-                    </p>
-                </div>
+        <>
+            <PageHeader
+                image={unsplash('photo-1566073771259-6a8506099945', 2000)}
+                eyebrow="Accommodation"
+                title="Our Hotels"
+                description="Carefully selected hotels and guesthouses in the most beautiful locations of the North."
+            />
+            <div className="container-max px-4 pb-16 lg:px-8">
+                <ListingFilters
+                    action="/hotels"
+                    search={search}
+                    placeholder="Search by hotel, place or amenity"
+                    selects={[{ name: 'sort', label: 'Sort by', value: sort, options: PRICE_SORTS }]}
+                />
+                <section className="pt-8" aria-label="Hotel results">
+                    <Suspense key={`${search}|${sort}`} fallback={<CardGridSkeleton />}>
+                        <HotelResults search={search} sort={sort} />
+                    </Suspense>
+                </section>
             </div>
-
-            <section className="section-padding bg-stone-50">
-                <div className="container-max">
-                    {hotels.length === 0 ? (
-                        <div className="text-center py-20 text-gray-400">
-                            <p className="text-4xl mb-4">🏨</p>
-                            <p className="text-lg">No hotels listed yet. Check back soon!</p>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {hotels.map((hotel: Hotel) => (
-                                <ServiceCard
-                                    key={hotel.id}
-                                    id={hotel.id}
-                                    type="hotel"
-                                    image={hotel.images?.[0] || ''}
-                                    title={hotel.name}
-                                    location={hotel.location}
-                                    pricePerNight={hotel.pricePerNight}
-                                    description={hotel.description}
-                                    rating={hotel.rating}
-                                />
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </section>
-        </div>
+        </>
     );
 }

@@ -1,57 +1,40 @@
-'use client';
+import { formatDate, formatPrice } from '@/lib/utils';
+import type { Booking } from '@/types';
 
-import React from 'react';
-
-interface BookingSummaryProps {
-    booking: any;
-}
-
-export default function BookingSummary({ booking }: BookingSummaryProps) {
-    const formatDate = (date: string) => {
-        return new Date(date).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric'
-        });
-    };
+export default function BookingSummary({ booking }: { booking: Booking }) {
+    const service = booking.tour?.title ?? booking.trekking?.title ?? booking.hotel?.name ?? booking.car?.name ?? booking.offer?.title;
+    const label = 'mb-1 text-xs font-bold uppercase tracking-widest text-text-muted';
+    const value = 'font-bold text-dark';
 
     return (
-        <div className="bg-white rounded-3xl p-8 shadow-sm border border-gray-100 h-full">
-            <div className="flex items-center gap-4 mb-8">
-                <div className="w-1 h-8 bg-[#00748c] rounded-full" />
-                <h2 className="text-2xl font-display font-bold text-[#333]">Booking Summary</h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-y-8 gap-x-12">
-                <div>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">Primary Guest</span>
-                    <p className="text-lg font-bold text-[#333]">{booking.customerName}</p>
-                </div>
-
-                <div>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">Dates</span>
-                    <p className="text-lg font-bold text-[#333]">
-                        {formatDate(booking.startDate)} — {formatDate(booking.endDate)}
-                    </p>
-                </div>
-
-                <div>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">Total Investment</span>
-                    <p className="text-2xl font-bold text-[#00748c]">
-                        {new Intl.NumberFormat('en-DE', { style: 'currency', currency: 'EUR' }).format(booking.totalPrice)}
-                    </p>
-                </div>
-
-                <div>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">Lead Expedition Guide</span>
-                    <div className="flex items-center gap-3 mt-1">
-                        <div className="w-8 h-8 rounded-full bg-[#333] flex items-center justify-center text-white text-[10px] font-bold">
-                            MK
-                        </div>
-                        <p className="text-sm font-bold text-[#333]">Mikael K.</p>
+        <section className="rounded-2xl border border-border bg-white p-6 shadow-card">
+            <h2 className="font-display mb-6 text-xl font-bold">Booking summary</h2>
+            <dl className="grid gap-6 sm:grid-cols-2">
+                {service && (
+                    <div className="sm:col-span-2">
+                        <dt className={label}>{booking.serviceType.toLowerCase()}</dt>
+                        <dd className={value}>{service}</dd>
                     </div>
+                )}
+                <div>
+                    <dt className={label}>Primary guest</dt>
+                    <dd className={value}>{booking.customerName}</dd>
+                    <dd className="break-all text-sm text-text-muted">{booking.customerEmail}</dd>
                 </div>
-            </div>
-        </div>
+                <div>
+                    <dt className={label}>Travel dates</dt>
+                    <dd className={value}>{formatDate(booking.startDate)} – {formatDate(booking.endDate)}</dd>
+                    <dd className="text-sm text-text-muted">{booking.numberOfPeople} {booking.numberOfPeople === 1 ? 'person' : 'people'}</dd>
+                </div>
+                <div>
+                    <dt className={label}>Total amount</dt>
+                    <dd className="text-2xl font-bold text-accent">{formatPrice(booking.totalPrice)}</dd>
+                </div>
+                <div>
+                    <dt className={label}>Payment</dt>
+                    <dd className={value}>{booking.paymentStatus}</dd>
+                </div>
+            </dl>
+        </section>
     );
 }

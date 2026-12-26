@@ -1,42 +1,39 @@
-'use client';
+import type { BookingStatus } from '@/types';
 
-import React from 'react';
+type Step = { title: string; description: string };
 
-export default function NextSteps() {
-    const steps = [
-        {
-            id: '01',
-            title: 'Final Gear Check',
-            description: 'Ensure your thermal layers meet the Arctic Tier-3 requirements. Download our digital checklist.'
-        },
-        {
-            id: '02',
-            title: 'Local Contact Transfer',
-            description: 'Our driver will meet you at Tromsø Airport (TOS). Arrival Hall B with a "Lost in the North" sign.'
-        }
-    ];
+const UPCOMING: Step[] = [
+    { title: 'Check your gear', description: 'Pack warm layers and sturdy footwear. Mountain weather changes quickly.' },
+    { title: 'Confirm your pick-up', description: 'Our team will share your meeting point and local contact before departure.' },
+];
 
+const STEPS: Record<BookingStatus, Step[]> = {
+    PENDING: [
+        { title: 'We review your request', description: 'A team member will contact you within 24 hours to confirm availability.' },
+        { title: 'Arrange payment', description: 'No payment has been taken. Our team will explain the options.' },
+    ],
+    CONFIRMED: UPCOMING,
+    PREPARING: UPCOMING,
+    EXPEDITION_LIVE: [{ title: 'Stay in touch', description: 'Your guide is your first contact. Our team is also reachable by phone and WhatsApp.' }],
+    COMPLETED: [{ title: 'Tell us how it went', description: 'Your feedback helps other travellers and our guides.' }],
+    CANCELLED: [{ title: 'Plan again', description: 'Contact us if this cancellation was unexpected or you would like new dates.' }],
+};
+
+export default function NextSteps({ status }: { status: BookingStatus }) {
     return (
-        <div className="bg-[#1a1a1a] rounded-3xl p-8 shadow-xl mt-6">
-            <h3 className="text-xl font-display font-medium text-white mb-6 underline decoration-[#d4a853] underline-offset-8">
-                What's Next for You?
-            </h3>
-            
-            <div className="space-y-6">
-                {steps.map((step) => (
-                    <div key={step.id} className="flex gap-4 group">
-                        <div className="flex-shrink-0 w-10 h-10 rounded-full border border-gray-700 flex items-center justify-center text-[#d4a853] text-sm font-bold group-hover:bg-[#d4a853] group-hover:text-black transition-all">
-                            {step.id}
-                        </div>
+        <section className="rounded-2xl bg-dark p-6 shadow-lg sm:p-8">
+            <h3 className="font-display mb-6 text-xl font-bold text-white">What&apos;s next for you?</h3>
+            <ol className="space-y-5">
+                {(STEPS[status] ?? UPCOMING).map((step, i) => (
+                    <li key={step.title} className="flex gap-4">
+                        <span aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-sm font-bold text-white">{i + 1}</span>
                         <div>
-                            <h4 className="text-white font-bold mb-1">{step.title}</h4>
-                            <p className="text-gray-400 text-sm leading-relaxed">
-                                {step.description}
-                            </p>
+                            <h4 className="mb-1 font-bold text-white">{step.title}</h4>
+                            <p className="text-sm leading-relaxed text-white/75">{step.description}</p>
                         </div>
-                    </div>
+                    </li>
                 ))}
-            </div>
-        </div>
+            </ol>
+        </section>
     );
 }

@@ -1,64 +1,90 @@
 import Link from 'next/link';
-import { Mountain, Instagram, Facebook, Twitter, Send } from 'lucide-react';
+import { CreditCard, Headphones, Mail, MapPin, Phone, Shield } from 'lucide-react';
+import Logo from './Logo';
+import SocialLinks from './SocialLinks';
+import { SITE, whatsappUrl } from '@/lib/site';
+
+const COLUMNS = [
+    {
+        title: 'Company',
+        links: [
+            { label: 'About Us', href: '/about' },
+            { label: 'Our Tours', href: '/tours' },
+            { label: 'Trekking', href: '/trekking' },
+            { label: 'Custom Trip', href: '/custom-trip' },
+        ],
+    },
+    {
+        title: 'Destinations',
+        links: ['Hunza', 'Skardu', 'Fairy Meadows', 'Naran', 'Deosai'].map((name) => ({
+            label: name,
+            href: `/tours?search=${encodeURIComponent(name)}`,
+        })),
+    },
+    {
+        title: 'Support',
+        links: [
+            { label: 'Contact Us', href: '/contact' },
+            { label: 'Track Booking', href: '/track-booking' },
+            { label: 'Car Rental', href: '/cars' },
+            { label: 'Ask on WhatsApp', href: whatsappUrl('Hello, I have a question about travelling with you.') },
+        ],
+    },
+];
+
+const TRUST_BADGES = [
+    { icon: Shield, label: 'Verified & Trusted' },
+    { icon: CreditCard, label: 'Secure Payments' },
+    { icon: Headphones, label: '24/7 Support' },
+];
 
 export default function Footer() {
     return (
-        <footer className="bg-[#0a1f2a] text-white py-16">
-            <div className="container-max px-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12">
-                    {/* Brand Section */}
-                    <div className="space-y-6">
-                        <Link href="/" className="inline-block">
-                            <h2 className="font-display text-xl font-bold italic">Lost in the North</h2>
-                            <p className="text-[10px] uppercase tracking-widest text-[#D4A853] mt-1">Cunning silence and scale since 2014</p>
-                        </Link>
-                        <div className="flex gap-4">
-                            <Link href="#" className="hover:text-[#D4A853] transition-colors"><Instagram size={18} /></Link>
-                            <Link href="#" className="hover:text-[#D4A853] transition-colors"><Facebook size={18} /></Link>
-                            <Link href="#" className="hover:text-[#D4A853] transition-colors"><Twitter size={18} /></Link>
-                        </div>
-                    </div>
+        <footer className="border-t border-border bg-bg-footer">
+            <ul className="container-max flex flex-wrap items-center justify-center gap-x-12 gap-y-3 border-b border-border px-6 py-5">
+                {TRUST_BADGES.map(({ icon: Icon, label }) => (
+                    <li key={label} className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-wider text-text-muted">
+                        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-10"><Icon size={16} className="text-accent" aria-hidden /></span>
+                        {label}
+                    </li>
+                ))}
+            </ul>
 
-                    {/* Explore Section */}
-                    <div>
-                        <h3 className="text-[10px] uppercase tracking-widest text-[#D4A853] font-bold mb-6">Explore</h3>
-                        <ul className="space-y-4 text-xs">
-                            <li><Link href="/about" className="text-gray-400 hover:text-white transition-colors">About</Link></li>
-                            <li><Link href="/tours" className="text-gray-400 hover:text-white transition-colors">Tours</Link></li>
-                            <li><Link href="/cars" className="text-gray-400 hover:text-white transition-colors font-bold text-white border-b border-white pb-0.5">Car Rental</Link></li>
+            <div className="container-max px-6 pb-8 pt-12">
+                <div className="grid grid-cols-2 gap-10 lg:grid-cols-4">
+                    <div className="col-span-2 space-y-4 lg:col-span-1">
+                        <Logo compact />
+                        <p className="max-w-xs text-sm leading-relaxed text-text-muted">
+                            Premium travel experiences through the most breathtaking landscapes of Northern Pakistan. Since 2014.
+                        </p>
+                        <ul className="space-y-2 text-sm text-text-muted">
+                            <li><a href={`mailto:${SITE.email}`} className="flex items-center gap-2 break-all hover:text-accent"><Mail size={14} className="shrink-0" aria-hidden />{SITE.email}</a></li>
+                            <li><a href={SITE.phoneHref} className="flex items-center gap-2 hover:text-accent"><Phone size={14} aria-hidden />{SITE.phone}</a></li>
+                            <li className="flex items-center gap-2"><MapPin size={14} aria-hidden />{SITE.location}</li>
                         </ul>
+                        <SocialLinks className="flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-white hover:bg-accent hover:text-white" />
                     </div>
 
-                    {/* Support Section */}
-                    <div>
-                        <h3 className="text-[10px] uppercase tracking-widest text-[#D4A853] font-bold mb-6">Support</h3>
-                        <ul className="space-y-4 text-xs">
-                            <li><Link href="/contact" className="text-gray-400 hover:text-white transition-colors">Contact Info</Link></li>
-                            <li><Link href="/privacy" className="text-gray-400 hover:text-white transition-colors">Privacy Policy</Link></li>
-                            <li><Link href="/track-booking" className="text-gray-400 hover:text-white transition-colors">Track My Booking</Link></li>
-                        </ul>
-                    </div>
-
-                    {/* Newsletter Section */}
-                    <div>
-                        <h3 className="text-[10px] uppercase tracking-widest text-[#D4A853] font-bold mb-6">The Arctic Dispatch</h3>
-                        <p className="text-xs text-gray-400 mb-6 leading-relaxed">Join our team of 14,372 expedition updates and exclusive digital rewards.</p>
-                        <div className="relative">
-                            <input 
-                                type="email" 
-                                placeholder="Email Address" 
-                                className="w-full bg-[#162a36] border-none rounded-sm px-4 py-3 text-xs focus:ring-1 focus:ring-[#D4A853] outline-none pr-12"
-                            />
-                            <button className="absolute right-0 top-0 h-full px-4 text-[#4fd1c5] hover:text-white transition-colors">
-                                <Send size={16} />
-                            </button>
-                        </div>
-                    </div>
+                    {COLUMNS.map(({ title, links }) => (
+                        <nav key={title} aria-label={title}>
+                            <h2 className="mb-4 text-xs font-bold uppercase tracking-widest">{title}</h2>
+                            <ul className="space-y-2.5">
+                                {links.map(({ label, href }) => (
+                                    <li key={label}><Link href={href} className="text-sm hover:text-accent">{label}</Link></li>
+                                ))}
+                            </ul>
+                        </nav>
+                    ))}
                 </div>
 
-                {/* Bottom Copyright */}
-                <div className="mt-20 pt-8 border-t border-white/5 flex flex-col items-center justify-center space-y-4">
-                    <p className="text-[10px] uppercase tracking-widest text-gray-500">© 2024 Lost in the North Expedition Co.</p>
+                <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 md:flex-row">
+                    <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-text-muted">
+                        <span className="uppercase tracking-widest">Payment methods:</span>
+                        {['Visa', 'Mastercard', 'JazzCash', 'EasyPaisa'].map((method) => (
+                            <span key={method} className="rounded border border-border bg-white px-2.5 py-1 font-semibold">{method}</span>
+                        ))}
+                    </div>
+                    <p className="text-center text-xs text-text-muted">© {new Date().getFullYear()} Lost in the North Expedition Co. All rights reserved.</p>
                 </div>
             </div>
         </footer>

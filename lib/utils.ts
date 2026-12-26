@@ -1,29 +1,20 @@
-import { type ClassValue, clsx } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-export function cn(...inputs: ClassValue[]) {
-    return twMerge(clsx(inputs));
-}
-
 export function formatPrice(price: number): string {
-    return new Intl.NumberFormat('en-PK', {
-        style: 'currency',
-        currency: 'PKR',
-        maximumFractionDigits: 0,
-    }).format(price);
+    return `PKR ${Math.round(price ?? 0).toLocaleString('en-US')}`;
 }
 
-export function formatDate(dateStr: string): string {
-    return new Date(dateStr).toLocaleDateString('en-PK', {
+export function formatDate(value: string | Date): string {
+    // Travel dates are stored as UTC midnight; formatting in UTC keeps the chosen day.
+    return new Date(value).toLocaleDateString('en-GB', {
         year: 'numeric',
-        month: 'long',
+        month: 'short',
         day: 'numeric',
+        timeZone: 'UTC',
     });
 }
 
-export function truncate(str: string, length: number): string {
-    if (str.length <= length) return str;
-    return str.slice(0, length) + '...';
+/** Older admin saves stored a whole list as one newline-separated item. */
+export function toLines(items: readonly string[] | null | undefined): string[] {
+    return (items ?? []).flatMap((item) => item.split(/\r?\n/)).map((s) => s.trim()).filter(Boolean);
 }
 
 export function getStatusColor(status: string): string {
@@ -38,5 +29,5 @@ export function getStatusColor(status: string): string {
         REJECTED: 'bg-red-100 text-red-800',
         MODIFIED: 'bg-purple-100 text-purple-800',
     };
-    return colors[status] || 'bg-gray-100 text-gray-800';
+    return colors[status] ?? 'bg-gray-100 text-gray-800';
 }

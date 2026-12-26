@@ -1,86 +1,62 @@
 'use client';
 
-import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Mountain, Loader2, Eye, EyeOff } from 'lucide-react';
-import { adminApi } from '@/services/api';
+import { Eye, EyeOff, Loader2, Mountain } from 'lucide-react';
 import toast from 'react-hot-toast';
+import Field from '@/components/ui/Field';
+import { emailRules } from '@/lib/formRules';
+import { adminApi } from '@/services/api';
+import { getErrorMessage } from '@/services/errors';
 
 interface FormValues { email: string; password: string }
 
 export default function AdminLoginPage() {
     const router = useRouter();
-    const [showPwd, setShowPwd] = useState(false);
+    const [showPassword, setShowPassword] = useState(false);
+    const [error, setError] = useState('');
     const { register, handleSubmit, formState: { errors, isSubmitting } } = useForm<FormValues>();
 
     const onSubmit = async ({ email, password }: FormValues) => {
+        setError('');
         try {
-            const { token, refreshToken, admin } = res.data.data;
+            const { token, refreshToken, admin } = (await adminApi.login(email.trim(), password)).data.data;
             localStorage.setItem('admin_token', token);
             localStorage.setItem('admin_refresh_token', refreshToken);
             localStorage.setItem('admin_user', JSON.stringify(admin));
             toast.success(`Welcome back, ${admin.name}!`);
             router.push('/admin');
-        } catch (err: any) {
-            toast.error(err.response?.data?.message || 'Invalid credentials');
+        } catch (err) {
+            setError(getErrorMessage(err, 'Could not sign in. Please try again.'));
         }
     };
 
     return (
-        <div className="min-h-screen bg-gradient-to-br from-dark via-teal/20 to-dark flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-8">
-                {/* Logo */}
-                <div className="flex items-center gap-3 mb-8">
-                    <div className="p-2.5 rounded-xl bg-teal">
-                        <Mountain size={24} className="text-white" />
-                    </div>
-                    <div>
-                        <h1 className="font-display font-bold text-dark">Admin Panel</h1>
-                        <p className="text-gray-400 text-xs">Lost in the North</p>
-                    </div>
+        <div className="flex min-h-screen items-center justify-center bg-dark p-4">
+            <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
+                <div className="mb-8 flex items-center gap-3">
+                    <span className="rounded-xl bg-dark p-2.5"><Mountain size={24} className="text-white" aria-hidden /></span>
+                    <p className="text-sm font-semibold text-dark">Lost in the North<span className="block text-xs font-normal text-text-muted">Admin Panel</span></p>
                 </div>
+                <h1 className="font-display mb-1 text-2xl font-bold">Welcome back</h1>
+                <p className="mb-6 text-sm text-text-muted">Sign in to manage your travel platform.</p>
 
-                <h2 className="font-display text-2xl font-bold text-dark mb-1">Welcome Back</h2>
-                <p className="text-gray-500 text-sm mb-6">Sign in to manage your travel platform.</p>
-
-                <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                        <input
-                            type="email"
-                            {...register('email', { required: 'Email is required' })}
-                            className="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30 focus:border-teal transition"
-                            placeholder="admin@lostinthenorth.pk"
-                        />
-                        {errors.email && <p className="text-red-500 text-xs mt-1">{errors.email.message}</p>}
+                <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+                    <Field label="Email" error={errors.email?.message}>
+                        <input type="email" autoComplete="username" className="input" {...register('email', emailRules)} />
+                    </Field>
+                    <div className="relative">
+                        <Field label="Password" error={errors.password?.message}>
+                            <input type={showPassword ? 'text' : 'password'} autoComplete="current-password" className="input !pr-12" {...register('password', { required: 'Enter your password' })} />
+                        </Field>
+                        <button type="button" onClick={() => setShowPassword((v) => !v)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword} className="absolute right-2 top-7 rounded-lg p-2 text-text-muted hover:text-dark">
+                            {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                        </button>
                     </div>
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Password</label>
-                        <div className="relative">
-                            <input
-                                type={showPwd ? 'text' : 'password'}
-                                {...register('password', { required: 'Password is required' })}
-                                className="w-full border border-gray-200 rounded-xl px-4 py-3 pr-10 text-sm focus:outline-none focus:ring-2 focus:ring-teal/30 focus:border-teal transition"
-                                placeholder="••••••••"
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPwd(!showPwd)}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400"
-                            >
-                                {showPwd ? <EyeOff size={16} /> : <Eye size={16} />}
-                            </button>
-                        </div>
-                        {errors.password && <p className="text-red-500 text-xs mt-1">{errors.password.message}</p>}
-                    </div>
-
-                    <button
-                        type="submit"
-                        disabled={isSubmitting}
-                        className="w-full py-3 bg-teal text-white rounded-xl font-semibold hover:bg-teal/90 transition flex items-center justify-center gap-2 disabled:opacity-60"
-                    >
-                        {isSubmitting ? <><Loader2 size={18} className="animate-spin" /> Signing in...</> : 'Sign In'}
+                    {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+                    <button type="submit" disabled={isSubmitting} className="btn btn-primary btn-full">
+                        {isSubmitting ? <><Loader2 size={18} className="animate-spin" aria-hidden /> Signing in…</> : 'Sign in'}
                     </button>
                 </form>
             </div>

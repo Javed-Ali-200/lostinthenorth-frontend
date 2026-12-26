@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lost in the North
 
-## Getting Started
+Travel and tour website for Northern Pakistan: tours, treks, hotels, car rental, custom trip requests, booking tracking and an admin panel.
 
-First, run the development server:
+**Stack:** Next.js (App Router) · React · TypeScript · Tailwind CSS · Prisma · PostgreSQL (Supabase) · Supabase Storage · EmailJS.
+
+## Setup
 
 ```bash
+npm install
+cp .env.example .env        # then fill in the values
+npx prisma migrate deploy   # applies pending migrations to the database in DATABASE_URL
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`JWT_SECRET` and `SUPABASE_URL` are required; there are no built-in fallbacks.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+For a **new, empty** database, `npx prisma db seed` adds sample data and an admin account (`admin@travel.com`). Set `SEED_ADMIN_PASSWORD`, or note the random password it prints.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript |
+| `npm run test:api` | API integration tests (see below) |
 
-To learn more about Next.js, take a look at the following resources:
+### API tests
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The tests create and delete records. Run them only against a local server using a disposable, seeded database:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+ALLOW_WRITE_TESTS=1 ADMIN_EMAIL=admin@travel.com ADMIN_PASSWORD=... npm run test:api
+```
 
-## Deploy on Vercel
+## Layout
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Path | Contents |
+| --- | --- |
+| `app/` | Pages and API routes |
+| `components/ui/` | Generic building blocks (image, modal, form field, headers, empty states) |
+| `components/{home,listing,detail,booking,bookings,admin,layout,shared}/` | Feature components |
+| `lib/data.ts` | Cached read queries used by pages |
+| `lib/crud.ts`, `lib/resources.ts` | One implementation of the catalogue API, configured per type |
+| `lib/validation/schemas.ts` | Request validation |
+| `lib/pricing.ts` | Price rules shared by browser and server |
+| `app/globals.css` | Design tokens and shared component classes |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Documentation
+
+- [Audit](docs/AUDIT.md)
+- [Implementation report](docs/IMPLEMENTATION_REPORT.md)

@@ -1,55 +1,40 @@
 'use client';
 
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Loader2, Search } from 'lucide-react';
 
-interface TrackingFormProps {
+interface Props {
     onTrack: (reference: string, email: string) => void;
     isLoading: boolean;
+    error: string;
+    initialReference: string;
 }
 
-export default function TrackingForm({ onTrack, isLoading }: TrackingFormProps) {
-    const [reference, setReference] = useState('');
+export default function TrackingForm({ onTrack, isLoading, error, initialReference }: Props) {
+    const [reference, setReference] = useState(initialReference);
     const [email, setEmail] = useState('');
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        onTrack(reference, email);
+        onTrack(reference.trim(), email.trim());
     };
 
     return (
-        <div className="w-full max-w-3xl mx-auto bg-white rounded-3xl p-10 shadow-2xl -mt-32 relative z-20">
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-4">Booking Reference</label>
-                    <input 
-                        type="text"
-                        placeholder="e.g. ARCT-99234"
-                        value={reference}
-                        onChange={(e) => setReference(e.target.value)}
-                        className="w-full bg-[#f1f3f5] border-none rounded-xl px-6 py-4 text-sm font-medium focus:ring-2 focus:ring-[#00748c] transition-all"
-                        required
-                    />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest ml-4">Email Address</label>
-                    <input 
-                        type="email"
-                        placeholder="explorer@north.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="w-full bg-[#f1f3f5] border-none rounded-xl px-6 py-4 text-sm font-medium focus:ring-2 focus:ring-[#00748c] transition-all"
-                        required
-                    />
-                </div>
-                <div className="md:col-span-2 flex justify-center mt-4">
-                    <button 
-                        type="submit"
-                        disabled={isLoading}
-                        className="bg-[#00748c] text-white px-12 py-4 rounded-xl font-bold text-sm tracking-wider hover:bg-[#005f73] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                        {isLoading ? 'Searching...' : 'Find Expedition'}
-                    </button>
-                </div>
+        <div className="relative z-10 mx-auto -mt-8 w-full max-w-2xl rounded-2xl border border-border bg-white p-6 shadow-xl sm:p-8">
+            <p className="mb-6 text-center text-sm text-text-muted">Both values are in your confirmation email.</p>
+            <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
+                <label>
+                    <span className="input-label">Booking reference</span>
+                    <input type="text" required placeholder="e.g. LIN-2026-0001" value={reference} onChange={(e) => setReference(e.target.value)} className="input uppercase placeholder:normal-case" />
+                </label>
+                <label>
+                    <span className="input-label">Email address</span>
+                    <input type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="input" />
+                </label>
+                {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 md:col-span-2">{error}</p>}
+                <button type="submit" disabled={isLoading} className="btn btn-primary btn-full md:col-span-2">
+                    {isLoading ? <><Loader2 size={16} className="animate-spin" aria-hidden /> Searching…</> : <><Search size={16} aria-hidden /> Track my booking</>}
+                </button>
             </form>
         </div>
     );

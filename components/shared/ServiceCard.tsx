@@ -1,87 +1,80 @@
-'use client';
-
-import Image from 'next/image';
 import Link from 'next/link';
-import { Clock, Calendar, MapPin } from 'lucide-react';
+import { Clock, MapPin, Star, Users } from 'lucide-react';
+import SmartImage from '@/components/ui/SmartImage';
+import WishlistButton from './WishlistButton';
+import { formatPrice } from '@/lib/utils';
 
-interface ServiceCardProps {
-    id: string;
-    type: 'tour' | 'hotel' | 'car';
+interface Props {
+    href: string;
+    itemKey: string;
     image: string;
     title: string;
     location?: string;
-    duration?: number | string;
     description: string;
-    price?: number;
-    pricePerNight?: number;
-    pricePerDay?: number;
+    price: number;
+    priceUnit: 'person' | 'night' | 'day';
+    cta: string;
+    duration?: number;
+    seats?: number;
+    rating?: number;
+    available?: boolean;
 }
 
 export default function ServiceCard({
-    id, type, image, title, location, duration, description
-}: ServiceCardProps) {
-    const detailHref = `/${type}s/${id}`;
-    const buttonText = type === 'tour' ? 'Tour Details' : type === 'hotel' ? 'Hotel Details' : 'Car Details';
+    href, itemKey, image, title, location, description, price, priceUnit, cta, duration, seats, rating, available = true,
+}: Props) {
+    const chip = 'flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-gray-800 shadow-sm';
 
     return (
-        <div className="group bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 border border-gray-100 flex flex-col h-full">
-            {/* Image Section */}
-            <div className="relative h-60 overflow-hidden shrink-0">
-                <Image
-                    src={image || '/placeholder-travel.jpg'}
+        <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-card-hover">
+            <div className="relative h-56 shrink-0 overflow-hidden bg-surface-alt">
+                <SmartImage
+                    src={image}
                     alt={title}
                     fill
-                    className="object-cover transition-transform duration-1000 group-hover:scale-110 group-hover:translate-y-4"
-                    unoptimized={image?.startsWith('http')}
+                    sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
                 />
-                
-                {/* Floating Info Bar */}
-                <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 w-[90%] bg-white rounded-md shadow-md py-2.5 px-4 flex items-center justify-between z-10 border border-gray-50">
-                    <div className="flex items-center gap-2">
-                        <Clock size={16} className="text-[#D4A853]" />
-                        <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">
-                            {duration || 'Varies'} {typeof duration === 'number' ? 'Days' : ''}
+                <div className="absolute left-3 top-3 flex gap-2">
+                    {rating ? (
+                        <span className={chip}>
+                            <Star size={12} className="fill-accent text-accent" aria-hidden />
+                            <span className="sr-only">Rated </span>{rating.toFixed(1)}
                         </span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <Calendar size={16} className="text-[#D4A853]" />
-                        <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">
-                            Whole Year
-                        </span>
-                    </div>
+                    ) : null}
+                    {!available && <span className="badge bg-dark text-white">Unavailable</span>}
+                </div>
+                <div className="absolute right-3 top-3 z-10">
+                    <WishlistButton itemKey={itemKey} title={title} />
+                </div>
+                <div className="absolute bottom-3 left-3 flex gap-2">
+                    {duration ? <span className={chip}><Clock size={12} className="text-accent" aria-hidden />{duration} {duration === 1 ? 'day' : 'days'}</span> : null}
+                    {seats ? <span className={chip}><Users size={12} className="text-accent" aria-hidden />{seats} seats</span> : null}
                 </div>
             </div>
 
-            {/* Content Section */}
-            <div className="p-6 pt-8 flex flex-col flex-grow">
-                <div className="mb-4">
-                    <h3 className="font-display font-bold text-xl text-dark mb-2 hover:text-[#0096C7] transition-colors cursor-pointer leading-tight">
-                        {title}
-                    </h3>
-                    <div className="flex items-start gap-1.5 text-gray-400">
-                        <MapPin size={14} className="text-[#D4A853] mt-0.5 shrink-0" />
-                        <span className="text-xs font-medium tracking-wide">{location || 'Northern Pakistan'}</span>
-                    </div>
-                </div>
-                
-                <div className="h-px w-full bg-gray-100 mb-5" />
-
-                <p className="text-gray-500 text-[13px] leading-relaxed line-clamp-3 mb-6 flex-grow">
-                    {description}
+            <div className="flex flex-grow flex-col p-5">
+                <h3 className="font-display mb-1.5 line-clamp-2 text-lg font-bold leading-tight transition-colors group-hover:text-accent">
+                    {/* The stretched link makes the whole card clickable. */}
+                    <Link href={href} className="after:absolute after:inset-0">{title}</Link>
+                </h3>
+                <p className="mb-3 flex items-center gap-1.5 text-xs font-medium text-text-muted">
+                    <MapPin size={13} className="shrink-0 text-accent" aria-hidden />
+                    {location || 'Northern Pakistan'}
                 </p>
-
-                <div className="h-px w-full bg-gray-100 mb-6" />
-
-                {/* Single Primary Button */}
-                <div className="mt-auto">
-                    <Link
-                        href={detailHref}
-                        className="inline-block py-2.5 px-6 bg-[#0096C7] text-white text-[12px] font-bold rounded-md hover:bg-[#0077b6] transition-all shadow-sm hover:shadow-md"
-                    >
-                        {buttonText}
-                    </Link>
+                <p className="mb-4 line-clamp-2 flex-grow text-sm leading-relaxed">{description}</p>
+                <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+                    {price > 0 ? (
+                        <p>
+                            <span className="font-display text-xl font-bold text-accent">{formatPrice(price)}</span>
+                            <span className="ml-1 text-xs text-text-muted">/{priceUnit}</span>
+                        </p>
+                    ) : (
+                        <p className="text-sm text-text-muted">Contact for price</p>
+                    )}
+                    <span aria-hidden className="btn btn-sm btn-primary shrink-0">{cta}</span>
                 </div>
             </div>
-        </div>
+        </article>
     );
 }

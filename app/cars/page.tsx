@@ -1,61 +1,55 @@
-import { carApi } from '@/services/api';
-import ServiceCard from '@/components/shared/ServiceCard';
-import type { Car } from '@/types';
+import { Car as CarIcon } from 'lucide-react';
+import ListingFilters from '@/components/listing/ListingFilters';
+import Results from '@/components/listing/Results';
+import { CarCard } from '@/components/shared/cards';
+import PageHeader from '@/components/ui/PageHeader';
+import { getCars } from '@/lib/data';
+import { PRICE_SORTS, matchesText, param, sortByPrice, type SearchParams } from '@/lib/filters';
+import { unsplash } from '@/lib/images';
 
-export const metadata = { title: 'Car Rentals – The Lost in the North' };
+export const metadata = {
+    title: 'Car Rentals',
+    description: 'Reliable vehicles for mountain terrain — from 4x4 SUVs to comfortable sedans.',
+};
 
-async function getCars() {
-    try {
-        const res = await carApi.getAll();
-        return res.data.data;
-    } catch {
-        return [];
-    }
-}
+export default async function CarsPage({ searchParams }: { searchParams: SearchParams }) {
+    const query = await searchParams;
+    const search = param(query.search);
+    const type = param(query.type);
+    const sort = param(query.sort);
 
-export default async function CarsPage() {
-    const cars = await getCars();
+    const all = await getCars();
+    const types = [...new Set(all.map((c) => c.type))].sort();
+    const cars = sortByPrice(
+        all.filter((c) => (!type || c.type === type) && matchesText(search, c.name, c.type, c.transmission, c.fuelType, c.features)),
+        sort,
+        (c) => c.pricePerDay,
+    );
 
     return (
-        <div className="pt-20">
-            <div className="bg-dark text-white section-padding">
-                <div className="container-max">
-                    <span className="text-gold text-sm uppercase tracking-widest">Transportation</span>
-                    <h1 className="font-display text-4xl md:text-5xl font-bold mt-2 mb-4">
-                        Car Rentals
-                    </h1>
-                    <p className="text-gray-400 max-w-lg">
-                        Reliable vehicles for mountain terrain — from 4x4 SUVs to comfortable sedans.
-                    </p>
-                </div>
+        <>
+            <PageHeader
+                image={unsplash('photo-1559416523-140ddc3d238c', 2000)}
+                eyebrow="Transportation"
+                title="Car Rentals"
+                description="Reliable vehicles for mountain terrain — from 4x4 SUVs to comfortable sedans."
+            />
+            <div className="container-max px-4 pb-16 lg:px-8">
+                <ListingFilters
+                    action="/cars"
+                    search={search}
+                    placeholder="Search by model or feature"
+                    selects={[
+                        { name: 'type', label: 'Vehicle type', value: type, options: [{ value: '', label: 'All types' }, ...types.map((t) => ({ value: t, label: t }))] },
+                        { name: 'sort', label: 'Sort by', value: sort, options: PRICE_SORTS },
+                    ]}
+                />
+                <section className="pt-8" aria-label="Vehicle results">
+                    <Results count={cars.length} total={all.length} noun="vehicles" icon={CarIcon} clearHref="/cars">
+                        {cars.map((car) => <CarCard key={car.id} car={car} />)}
+                    </Results>
+                </section>
             </div>
-
-            <section className="section-padding bg-stone-50">
-                <div className="container-max">
-                    {cars.length === 0 ? (
-                        <div className="text-center py-20 text-gray-400">
-                            <p className="text-4xl mb-4">🚙</p>
-                            <p className="text-lg">No vehicles available right now. Check back soon!</p>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {cars.map((car: Car) => (
-                                <ServiceCard
-                                    key={car.id}
-                                    id={car.id}
-                                    type="car"
-                                    image={car.images?.[0] || car.image || ''}
-                                    title={car.name}
-                                    pricePerDay={car.pricePerDay}
-                                    description={`${car.type} · ${car.transmission} · ${car.fuelType}`}
-                                    seats={car.seats}
-                                    transmission={car.transmission}
-                                />
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </section>
-        </div>
+        </>
     );
 }
