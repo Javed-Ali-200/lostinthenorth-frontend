@@ -1,83 +1,85 @@
-import prisma from '@/lib/prisma';
-import ServiceCard from '@/components/shared/ServiceCard';
-import type { Tour } from '@/types';
+import { Suspense } from 'react';
+import { Map } from 'lucide-react';
+import ListingFilters from '@/components/listing/ListingFilters';
+import Results from '@/components/listing/Results';
+import { TourCard } from '@/components/shared/cards';
+import PageHeader from '@/components/ui/PageHeader';
+import { CardGridSkeleton } from '@/components/ui/Skeleton';
+import { getTours } from '@/lib/data';
+import { isDateInput } from '@/lib/date';
+import { PRICE_SORTS, matchesText, param, sortByPrice, type SearchParams } from '@/lib/filters';
+import { unsplash } from '@/lib/images';
+import { formatDate } from '@/lib/utils';
 
 export const metadata = {
-    title: 'Tours – The Lost in the North',
+    title: 'Tours',
     description: 'Discover handcrafted adventures through the most stunning landscapes of Northern Pakistan.',
 };
 
-async function getTours() {
-    try {
-        return await prisma.tour.findMany({ orderBy: { createdAt: 'desc' } });
-    } catch {
-        return [];
-    }
-}
+const DURATIONS = [
+    { value: '', label: 'Any duration', test: () => true },
+    { value: 'short', label: '1–3 days', test: (d: number) => d <= 3 },
+    { value: 'week', label: '4–7 days', test: (d: number) => d >= 4 && d <= 7 },
+    { value: 'long', label: '8+ days', test: (d: number) => d >= 8 },
+];
 
-export default async function ToursPage() {
-    const tours = await getTours();
+interface Filters { search: string; duration: string; sort: string; dates: Record<string, string> }
+
+async function TourResults({ search, duration, sort, dates }: Filters) {
+    const all = await getTours();
+    const inRange = DURATIONS.find((d) => d.value === duration)?.test ?? (() => true);
+    const tours = sortByPrice(
+        all.filter((t) => matchesText(search, t.title, t.location, t.description) && inRange(t.duration)),
+        sort,
+        (t) => t.price,
+    );
+    const query = new URLSearchParams(Object.entries(dates).filter(([, v]) => v)).toString();
 
     return (
-        <div>
-            {/* Page header */}
-            <div 
-                className="page-header section-padding"
-                style={{ backgroundImage: "url('https://images.unsplash.com/photo-1527668752968-14dc70a27c95?q=80&w=2070&auto=format&fit=crop')" }}
-            >
-                <div className="container-max px-4">
-                    <span className="section-tag text-white">
-                        <span className="section-tag-line bg-white" style={{ backgroundColor: '#ffffff' }} />
-                        Explore
-                    </span>
-                    <h1 className="font-display text-4xl md:text-5xl font-bold mt-2 mb-4 text-white text-shadow-md">
-                        Our Tours
-                    </h1>
-                    <p className="text-gray-200 max-w-lg text-shadow-sm font-medium">
-                        Discover handcrafted adventures through the most stunning landscapes of Northern Pakistan.
-                    </p>
-                </div>
+        <Results count={tours.length} total={all.length} noun="tours" icon={Map} clearHref="/tours">
+            {tours.map((tour) => <TourCard key={tour.id} tour={tour} query={query && `?${query}`} />)}
+        </Results>
+    );
+}
+
+export default async function ToursPage({ searchParams }: { searchParams: SearchParams }) {
+    const query = await searchParams;
+    const search = param(query.search);
+    const duration = param(query.duration);
+    const sort = param(query.sort);
+    const startDate = isDateInput(query.startDate) ? query.startDate : '';
+    const endDate = isDateInput(query.endDate) ? query.endDate : '';
+
+    return (
+        <>
+            <PageHeader
+                image={unsplash('photo-1527668752968-14dc70a27c95', 2000)}
+                eyebrow="Explore"
+                title="Our Tours"
+                description="Discover handcrafted adventures through the most stunning landscapes of Northern Pakistan."
+            />
+            <div className="container-max px-4 pb-16 lg:px-8">
+                <ListingFilters
+                    action="/tours"
+                    search={search}
+                    placeholder="Search by destination or tour name"
+                    selects={[
+                        { name: 'duration', label: 'Duration', value: duration, options: DURATIONS },
+                        { name: 'sort', label: 'Sort by', value: sort, options: PRICE_SORTS },
+                    ]}
+                    hidden={{ startDate, endDate }}
+                />
+                <section className="pt-8" aria-label="Tour results">
+                    {startDate && endDate && (
+                        <p className="mb-4 rounded-xl bg-surface-alt px-4 py-3 text-sm">
+                            Travel dates <strong>{formatDate(startDate)} – {formatDate(endDate)}</strong> will be filled in when you book.
+                        </p>
+                    )}
+                    <Suspense key={`${search}|${duration}|${sort}`} fallback={<CardGridSkeleton />}>
+                        <TourResults search={search} duration={duration} sort={sort} dates={{ startDate, endDate }} />
+                    </Suspense>
+                </section>
             </div>
-
-            {/* Tours grid */}
-            <section className="section-padding bg-[var(--color-surface)]">
-                <div className="container-max">
-                    {/* Results count */}
-                    {tours.length > 0 && (
-                        <div className="flex items-center justify-between mb-8">
-                            <p className="text-sm text-[var(--color-text-muted)]">
-                                Showing <span className="font-semibold text-[var(--color-dark)]">{tours.length}</span> tours
-                            </p>
-                        </div>
-                    )}
-
-                    {tours.length === 0 ? (
-                        <div className="text-center py-20">
-                            <div className="w-20 h-20 rounded-full bg-[var(--color-surface-alt)] flex items-center justify-center mx-auto mb-4">
-                                <span className="text-3xl">🏔️</span>
-                            </div>
-                            <p className="text-lg font-semibold text-[var(--color-dark)] mb-2">No tours available</p>
-                            <p className="text-[var(--color-text-muted)]">Check back soon for new adventures!</p>
-                        </div>
-                    ) : (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                            {tours.map((tour: Tour) => (
-                                <ServiceCard
-                                    key={tour.id}
-                                    id={tour.id}
-                                    type="tour"
-                                    image={tour.images?.[0] || ''}
-                                    title={tour.title}
-                                    location={tour.location}
-                                    duration={tour.duration}
-                                    price={tour.price}
-                                    description={tour.description}
-                                />
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </section>
-        </div>
+        </>
     );
 }

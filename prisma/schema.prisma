@@ -85,6 +85,8 @@ model Tour {
 
   bookings Booking[]
 
+  @@index([createdAt])
+  @@index([featured, createdAt])
   @@map("tours")
 }
 
@@ -125,6 +127,7 @@ model Car {
   bookings    Booking[]
   customTrips CustomTrip[]
 
+  @@index([available, createdAt])
   @@map("cars")
 }
 
@@ -149,6 +152,7 @@ model Hotel {
   bookings    Booking[]
   customTrips CustomTrip[]
 
+  @@index([available, createdAt])
   @@map("hotels")
 }
 
@@ -189,6 +193,14 @@ model Booking {
   trekking   Trekking? @relation(fields: [trekkingId], references: [id])
   trekkingId String?
 
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([tourId])
+  @@index([trekkingId])
+  @@index([hotelId])
+  @@index([carId])
+  @@index([offerId])
   @@map("bookings")
 }
 
@@ -217,6 +229,7 @@ model Trekking {
 
   bookings Booking[]
 
+  @@index([createdAt])
   @@map("trekkings")
 }
 
@@ -246,6 +259,10 @@ model CustomTrip {
   hotel Hotel? @relation(fields: [hotelId], references: [id])
   car   Car?   @relation(fields: [carId], references: [id])
 
+  @@index([status, createdAt])
+  @@index([userId])
+  @@index([hotelId])
+  @@index([carId])
   @@map("custom_trips")
 }
 

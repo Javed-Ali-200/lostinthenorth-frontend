@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Tour, Hotel, Car, Trekking, Booking, CustomTrip, BookingFormData, AuthResponse } from '@/types';
+import type { Tour, Hotel, Car, Trekking, Booking, CustomTrip, BookingFormData, AuthResponse, AdminStats } from '@/types';
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
@@ -17,41 +17,41 @@ api.interceptors.request.use((config) => {
     return config;
 });
 
-// Handle expired tokens with Refresh Token
+export const SESSION_KEYS = ['admin_token', 'admin_refresh_token', 'admin_user'] as const;
+export const clearSession = () => SESSION_KEYS.forEach((key) => localStorage.removeItem(key));
+
+// Concurrent 401s must share one refresh: each refresh token works only once.
+let refreshing: Promise<string> | null = null;
+
+export function refreshSession(): Promise<string> {
+    refreshing ??= (async () => {
+        const refreshToken = localStorage.getItem('admin_refresh_token');
+        if (!refreshToken) throw new Error('No refresh token');
+        // A bare axios call, so a failure here cannot re-enter the interceptor.
+        const res = await axios.post(`${API_URL}/admin/refresh`, { refreshToken });
+        const tokens = res.data.data;
+        localStorage.setItem('admin_token', tokens.token);
+        localStorage.setItem('admin_refresh_token', tokens.refreshToken);
+        return tokens.token as string;
+    })().finally(() => { refreshing = null; });
+    return refreshing;
+}
+
+// Handle expired access tokens
 api.interceptors.response.use(
     (response) => response,
     async (error) => {
-        const originalRequest = error.config;
+        const request = error.config;
+        const isAdminSession = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
 
-        // If error is 401 and we haven't retried yet
-        if (error.response?.status === 401 && !originalRequest._retry) {
-            originalRequest._retry = true;
-
+        if (error.response?.status === 401 && isAdminSession && !request._retry && request.url !== '/admin/login') {
+            request._retry = true;
             try {
-                const refreshToken = localStorage.getItem('admin_refresh_token');
-                if (!refreshToken) throw new Error('No refresh token');
-
-                // Using direct Axios instance to avoid interceptor loop
-                const res = await axios.post(`${API_URL}/admin/refresh`, { refreshToken });
-                
-                if (res.data.success) {
-                    const { token, refreshToken: newRefreshToken } = res.data.data;
-                    
-                    localStorage.setItem('admin_token', token);
-                    localStorage.setItem('admin_refresh_token', newRefreshToken);
-                    
-                    // Update header and retry
-                    originalRequest.headers.Authorization = `Bearer ${token}`;
-                    return axios(originalRequest);
-                }
-            } catch (refreshError) {
-                // Refresh failed - log out user
-                localStorage.removeItem('admin_token');
-                localStorage.removeItem('admin_refresh_token');
-                localStorage.removeItem('admin_user');
-                if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-                    window.location.href = '/admin/login';
-                }
+                request.headers.Authorization = `Bearer ${await refreshSession()}`;
+                return api(request);
+            } catch {
+                clearSession();
+                if (!window.location.pathname.includes('/login')) window.location.assign(new URL('/admin/login', window.location.origin));
             }
         }
         return Promise.reject(error);
@@ -136,6 +136,8 @@ export const bookingApi = {
         api.get<{ success: boolean; data: Booking }>(`/bookings/admin/${id}`),
     updateStatus: (id: string, status: string) =>
         api.patch(`/bookings/admin/${id}/status`, { status }),
+    track: (bookingNumber: string, email: string) =>
+        api.get<{ success: boolean; data: Booking }>('/bookings/track', { params: { bookingNumber, email } }),
 };
 
 // ─── Custom Trips ──────────────────────────────────────────────────────────────
@@ -156,8 +158,8 @@ export const adminApi = {
         api.post<{ success: boolean; data: AuthResponse }>('/admin/login', { email, password }),
     getProfile: () =>
         api.get<{ success: boolean; data: AuthResponse['admin'] }>('/admin/profile'),
-    refresh: (refreshToken: string) =>
-        api.post<{ success: boolean; data: { token: string; refreshToken: string } }>('/admin/refresh', { refreshToken }),
+    logout: (refreshToken: string) => api.post('/admin/logout', { refreshToken }),
+    getStats: () => api.get<{ success: boolean; data: AdminStats }>('/admin/stats'),
 };
 
 export default api;

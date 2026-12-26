@@ -39,7 +39,7 @@ export default function WhyChooseUs() {
             <div className="container-max">
                 {/* Header */}
                 <div className="text-center mb-14">
-                    <span className="section-tag justify-center">
+                    <span className="section-tag justify-center text-white/70">
                         <span className="section-tag-line" />
                         Why Choose Us
                         <span className="section-tag-line" />

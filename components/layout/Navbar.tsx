@@ -1,11 +1,12 @@
 'use client';
 
-import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Menu, X, Sun, Mountain, Search } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Menu, X } from 'lucide-react';
+import Logo from './Logo';
 
-const navLinks = [
+const NAV_LINKS = [
     { label: 'Home', href: '/' },
     { label: 'Tours', href: '/tours' },
     { label: 'Trekking', href: '/trekking' },
@@ -14,116 +15,82 @@ const navLinks = [
     { label: 'Track Booking', href: '/track-booking' },
 ];
 
+const MOBILE_LINKS = [...NAV_LINKS, { label: 'About Us', href: '/about' }, { label: 'Contact', href: '/contact' }];
+
 export default function Navbar() {
-    const [isOpen, setIsOpen] = useState(false);
-    const [scrolled, setScrolled] = useState(false);
     const pathname = usePathname();
+    // Remembering where the menu was opened closes it on any navigation.
+    const [openedOn, setOpenedOn] = useState<string | null>(null);
+    const [scrolled, setScrolled] = useState(false);
+    const isOpen = openedOn === pathname;
+    const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname.startsWith(href));
+    const close = () => setOpenedOn(null);
 
     useEffect(() => {
         const onScroll = () => setScrolled(window.scrollY > 30);
-        window.addEventListener('scroll', onScroll);
+        window.addEventListener('scroll', onScroll, { passive: true });
         return () => window.removeEventListener('scroll', onScroll);
     }, []);
 
-    // Close mobile menu on route change
     useEffect(() => {
-        setIsOpen(false);
-    }, [pathname]);
+        if (!isOpen) return;
+        const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenedOn(null);
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [isOpen]);
 
     return (
-        <nav
-            className={`sticky top-0 z-50 backdrop-blur-md transition-all duration-300 ${
-                scrolled ? 'shadow-lg py-2.5' : 'border-b py-3.5'
-            }`}
-            style={{ backgroundColor: 'var(--color-bg-navbar)', borderColor: 'var(--color-border)' }}
-        >
-            <div className="container-max px-6 flex items-center justify-between">
-                {/* Logo Section */}
-                <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-                    <div className="relative">
-                        <Sun className="text-[var(--color-accent)] absolute -top-4 -left-1 opacity-80 group-hover:rotate-45 transition-transform duration-500" size={30} />
-                        <Mountain className="text-[var(--color-primary)]" size={40} />
-                    </div>
-                    <div className="flex flex-col">
-                        <span className="font-display font-black text-xl md:text-2xl tracking-tighter leading-none text-[var(--color-primary-dark)]">
-                            Lost in the <span className="text-[var(--color-accent)] italic">North</span>
-                        </span>
-                    </div>
-                </Link>
+        <nav aria-label="Main" className={`sticky top-0 z-50 border-b border-border bg-bg-navbar py-3 transition-shadow ${scrolled ? 'shadow-md' : ''}`}>
+            <div className="container-max flex items-center justify-between gap-4 px-4 sm:px-6">
+                <Logo />
 
-                {/* Desktop Links */}
-                <div className="hidden lg:flex items-center gap-7 ml-auto">
-                    {navLinks.map((link) => {
-                        const isActive = link.href === '/' ? pathname === '/' : pathname.startsWith(link.href);
-                        return (
+                <ul className="ml-auto hidden items-center gap-6 lg:flex">
+                    {NAV_LINKS.map((link) => (
+                        <li key={link.href}>
                             <Link
-                                key={link.href}
                                 href={link.href}
-                                className={`hover-underline py-2 text-[11px] font-bold uppercase tracking-wider transition-colors duration-300 ${
-                                    isActive
-                                        ? 'text-[var(--color-primary)] active font-semibold'
-                                        : 'text-[var(--color-text-body)] hover:text-[var(--color-accent)]'
-                                }`}
+                                aria-current={isActive(link.href) ? 'page' : undefined}
+                                className={`hover-underline block py-2 text-xs font-bold uppercase tracking-wider ${isActive(link.href) ? 'active text-dark' : 'text-text-body hover:text-accent'}`}
                             >
                                 {link.label}
                             </Link>
-                        );
-                    })}
-                </div>
+                        </li>
+                    ))}
+                </ul>
 
-                {/* Desktop CTA */}
-                <div className="hidden lg:flex items-center gap-3 ml-6">
-                    <Link
-                        href="/custom-trip"
-                        className="btn btn-sm bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)] shadow-sm hover:shadow-md transition-all rounded-full"
-                    >
-                        Plan My Trip
-                    </Link>
-                </div>
+                <Link href="/custom-trip" className="btn btn-primary btn-sm hidden sm:inline-flex lg:ml-2">Plan My Trip</Link>
 
-                {/* Toggle Button (Mobile) */}
                 <button
-                    onClick={() => setIsOpen(!isOpen)}
-                    className="lg:hidden p-2.5 bg-[var(--color-accent)] text-white rounded-lg shadow-md hover:bg-[var(--color-accent-dark)] transition-all"
-                    aria-label="Toggle menu"
+                    type="button"
+                    onClick={() => setOpenedOn(isOpen ? null : pathname)}
+                    className="rounded-lg bg-dark p-2.5 text-white lg:hidden"
+                    aria-label={isOpen ? 'Close menu' : 'Open menu'}
+                    aria-expanded={isOpen}
+                    aria-controls="mobile-menu"
                 >
-                    {isOpen ? <X size={22} /> : <Menu size={22} />}
+                    {isOpen ? <X size={20} /> : <Menu size={20} />}
                 </button>
             </div>
 
-            {/* Mobile Menu */}
-            <div
-                className={`lg:hidden overflow-hidden transition-all duration-300 ease-in-out ${
-                    isOpen ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
-                }`}
-            >
-                <div className="bg-[var(--color-bg-navbar)] border-t border-[var(--color-border)] px-6 py-4 space-y-1 shadow-xl">
-                    {navLinks.map((link) => {
-                        const isActive = link.href === '/' ? pathname === '/' : pathname.startsWith(link.href);
-                        return (
+            {isOpen && (
+                <ul id="mobile-menu" className="animate-slide-up absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] space-y-1 overflow-y-auto border-b border-border bg-bg-navbar px-4 py-4 shadow-xl lg:hidden">
+                    {MOBILE_LINKS.map((link) => (
+                        <li key={link.href}>
                             <Link
-                                key={link.href}
                                 href={link.href}
-                                className={`block px-4 py-3 text-sm font-bold uppercase tracking-widest rounded-xl transition-all ${
-                                    isActive
-                                        ? 'bg-[var(--color-accent)] text-white shadow-md'
-                                        : 'text-[var(--color-text-body)] hover:bg-[var(--color-bg-section-alt)] hover:text-[var(--color-accent)]'
-                                }`}
+                                onClick={close}
+                                aria-current={isActive(link.href) ? 'page' : undefined}
+                                className={`block rounded-xl px-4 py-3 text-sm font-bold uppercase tracking-widest ${isActive(link.href) ? 'bg-dark text-white' : 'hover:bg-surface-alt'}`}
                             >
                                 {link.label}
                             </Link>
-                        );
-                    })}
-                    <div className="pt-2">
-                        <Link
-                            href="/custom-trip"
-                            className="block w-full text-center px-4 py-3 text-sm font-bold uppercase tracking-widest rounded-xl bg-[var(--color-accent)] text-white shadow-md"
-                        >
-                            Plan My Trip
-                        </Link>
-                    </div>
-                </div>
-            </div>
+                        </li>
+                    ))}
+                    <li className="pt-2">
+                        <Link href="/custom-trip" onClick={close} className="btn btn-primary btn-full">Plan My Trip</Link>
+                    </li>
+                </ul>
+            )}
         </nav>
     );
 }

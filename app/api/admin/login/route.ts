@@ -1,62 +1,35 @@
-import { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
 import bcrypt from 'bcryptjs';
+import { handleError, successResponse } from '@/lib/apiResponse';
+import { ApiError } from '@/lib/errors';
+import { generateRefreshToken, generateToken, hashToken } from '@/lib/jwt';
 import prisma from '@/lib/prisma';
-import { generateToken, generateRefreshToken } from '@/lib/jwt';
-import { validate } from '@/lib/validate';
-import { adminLoginSchema } from '@/lib/validation/schemas';
-import { successResponse, errorResponse } from '@/lib/apiResponse';
+import { rateLimit } from '@/lib/rateLimit';
+import { parse, readBody } from '@/lib/request';
+import { loginSchema } from '@/lib/validation/schemas';
+
+// Compared against when the e-mail is unknown, so response time does not reveal which accounts exist.
+const DUMMY_HASH = bcrypt.hashSync('no-such-account', 10);
 
 export async function POST(req: NextRequest) {
     try {
-        const body = await req.json();
+        rateLimit(req, 'login', 10, 15 * 60_000);
+        const { data } = await readBody(req);
+        const { email, password } = parse(loginSchema, data);
 
-        // Validate request
-        const valErrors = validate(adminLoginSchema, { body });
-        if (valErrors) {
-            return errorResponse('Validation failed', 422, valErrors);
-        }
+        const user = await prisma.user.findUnique({ where: { email } });
+        const passwordOk = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
+        if (!user || !passwordOk) throw new ApiError(401, 'Invalid email or password.');
+        if (user.role !== 'ADMIN') throw new ApiError(403, 'Access denied. Admin privileges required.');
 
-        const { email, password } = body;
+        const payload = { id: user.id, email: user.email, role: user.role };
+        const token = generateToken(payload);
+        const refreshToken = generateRefreshToken(payload);
+        await prisma.user.update({ where: { id: user.id }, data: { refreshToken: hashToken(refreshToken) } });
 
-        // Find user by email
-        const user = await prisma.user.findUnique({
-            where: { email },
-        });
-
-        if (!user) {
-            return errorResponse('Invalid email or password.', 401);
-        }
-
-        if (user.role !== 'ADMIN') {
-            return errorResponse('Access denied. Admin privileges required.', 403);
-        }
-
-        // Compare password
-        const isMatch = await bcrypt.compare(password, user.password);
-        if (!isMatch) {
-            return errorResponse('Invalid email or password.', 401);
-        }
-
-        // Generate tokens
-        const token = generateToken({ id: user.id, email: user.email, role: user.role });
-        const refreshToken = generateRefreshToken({ id: user.id, email: user.email, role: user.role });
-
-        // Hash and store refresh token
-        const hashedRT = await bcrypt.hash(refreshToken, 10);
-        await prisma.user.update({
-            where: { id: user.id },
-            data: { refreshToken: hashedRT }
-        });
-
-        const admin = {
-            id: user.id,
-            email: user.email,
-            name: user.name,
-            role: user.role,
-        };
-
+        const admin = { id: user.id, email: user.email, name: user.name, role: user.role };
         return successResponse({ token, refreshToken, admin }, 'Login successful');
-    } catch (err: any) {
-        return errorResponse(err.message || 'Server error', 500);
+    } catch (error) {
+        return handleError(error, 'admin login');
     }
 }

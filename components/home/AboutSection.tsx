@@ -1,6 +1,7 @@
-import Image from 'next/image';
+import SmartImage from '@/components/ui/SmartImage';
 import { CheckCircle } from 'lucide-react';
 import Link from 'next/link';
+import { unsplash } from '@/lib/images';
 
 const POINTS = [
     'Handcrafted itineraries built by local mountaineers',
@@ -18,22 +19,22 @@ export default function AboutSection() {
                     <div className="relative h-80 sm:h-96 lg:h-[460px] flex-shrink-0">
                         {/* Large back image */}
                         <div className="absolute left-0 top-0 w-3/4 h-4/5 rounded-2xl overflow-hidden shadow-xl">
-                            <Image
-                                src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800&q=80"
+                            <SmartImage
+                                src={unsplash('photo-1464822759023-fed622ff2c3b', 1200)}
                                 alt="Mountain landscape"
                                 fill
+                                sizes="(min-width: 1024px) 40vw, 75vw"
                                 className="object-cover hover:scale-105 transition-transform duration-700"
-                                unoptimized
                             />
                         </div>
                         {/* Small front image */}
                         <div className="absolute right-0 bottom-0 w-44 sm:w-56 h-36 sm:h-44 rounded-2xl overflow-hidden shadow-2xl border-4 border-white">
-                            <Image
-                                src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=600&q=80"
+                            <SmartImage
+                                src={unsplash('photo-1506905925346-21bda4d32df4', 600)}
                                 alt="Snowy peaks"
                                 fill
+                                sizes="224px"
                                 className="object-cover hover:scale-105 transition-transform duration-700"
-                                unoptimized
                             />
                         </div>
                         {/* Years badge */}
@@ -61,7 +62,7 @@ export default function AboutSection() {
                             dramatic landscapes — from K2 base camp to the ancient Silk Road.
                         </p>
                         <p className="text-[var(--color-text-body)] leading-relaxed mb-7">
-                            Every expedition is a story we tell together. Whether you&apos;re chasing aurora borealis,
+                            Every expedition is a story we tell together. Whether you&apos;re chasing sunrise on Nanga Parbat,
                             trekking glaciers, or relaxing in a riverside lodge, we make sure every moment is
                             extraordinary.
                         </p>
@@ -78,7 +79,7 @@ export default function AboutSection() {
 
                         <Link
                             href="/tours"
-                            className="btn bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)] shadow-md hover:shadow-lg"
+                            className="btn btn-primary"
                         >
                             Explore Our Tours
                         </Link>

@@ -1,5 +1,6 @@
 import { PrismaClient, Role } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import { randomBytes } from 'crypto';
 
 const prisma = new PrismaClient();
 
@@ -7,7 +8,9 @@ async function main() {
   console.log('🌱 Starting database seeding...');
 
   // ─── Admin User ────────────────────────────────────────────────────────────
-  const hashedPassword = await bcrypt.hash('Admin@123', 10);
+  // Never ship a known password: set SEED_ADMIN_PASSWORD, or a random one is generated.
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD || randomBytes(12).toString('base64url');
+  const hashedPassword = await bcrypt.hash(adminPassword, 10);
   const admin = await prisma.user.upsert({
     where: { email: 'admin@travel.com' },
     update: {},
@@ -252,9 +255,9 @@ async function main() {
         name: 'Toyota Land Cruiser V8',
         type: 'SUV',
         pricePerDay: 25000,
-        image: 'https://images.unsplash.com/photo-1605810731671-50e509eb050b?q=80&w=2070',
+        image: 'https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=2070',
         images: [
-          'https://images.unsplash.com/photo-1605810731671-50e509eb050b?q=80&w=2070',
+          'https://images.unsplash.com/photo-1519681393784-d120267933ba?q=80&w=2070',
           'https://images.unsplash.com/photo-1559416523-140ddc3d238c?q=80&w=2070',
         ],
         features: ['Full-time 4WD', 'AC', 'Satellite GPS', 'Leather Seats', 'Winch', 'First Aid Kit', 'High Ground Clearance', 'Snorkel'],
@@ -549,7 +552,7 @@ async function main() {
   console.log('🎉 Database seeding completed successfully!');
   console.log('\n📝 Admin Credentials:');
   console.log('   Email: admin@travel.com');
-  console.log('   Password: Admin@123');
+  console.log(process.env.SEED_ADMIN_PASSWORD ? '   Password: (from SEED_ADMIN_PASSWORD)' : `   Password: ${adminPassword}  (new accounts only; store it now)`);
 }
 
 main()

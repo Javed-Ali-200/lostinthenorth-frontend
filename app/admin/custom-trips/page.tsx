@@ -1,87 +1,64 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { Loader2 } from 'lucide-react';
-import { customTripApi } from '@/services/api';
-import { formatDate, getStatusColor } from '@/lib/utils';
-import type { CustomTrip } from '@/types';
 import toast from 'react-hot-toast';
+import { LoadError, PageTitle, Pill, Spinner, TableCard } from '@/components/admin/ui';
+import { useAdminData } from '@/hooks/useAdminData';
+import { formatDate, getStatusColor } from '@/lib/utils';
+import { customTripApi } from '@/services/api';
+import { getErrorMessage } from '@/services/errors';
+import type { CustomTripStatus } from '@/types';
 
-const STATUSES = ['PENDING', 'APPROVED', 'REJECTED', 'MODIFIED'];
+const STATUSES: CustomTripStatus[] = ['PENDING', 'APPROVED', 'REJECTED', 'MODIFIED'];
+const list = async () => (await customTripApi.getAll()).data.data;
 
 export default function AdminCustomTripsPage() {
-    const [trips, setTrips] = useState<CustomTrip[]>([]);
-    const [loading, setLoading] = useState(true);
+    const { data: trips, error, loading, reload } = useAdminData(list);
 
-    const load = async () => {
-        try { setTrips((await customTripApi.getAll()).data.data || []); }
-        catch { toast.error('Failed to load custom trips'); }
-        finally { setLoading(false); }
-    };
-
-    useEffect(() => { load(); }, []);
-
-    const updateStatus = async (id: string, status: string) => {
-        try { await customTripApi.update(id, { status: status as any }); toast.success('Status updated'); load(); }
-        catch { toast.error('Update failed'); }
+    const updateStatus = async (id: string, status: CustomTripStatus) => {
+        try {
+            await customTripApi.update(id, { status });
+            toast.success('Status updated');
+            reload();
+        } catch (err) {
+            toast.error(getErrorMessage(err, 'Update failed'));
+        }
     };
 
     return (
         <div>
-            <div className="mb-6">
-                <h1 className="font-display text-2xl font-bold text-dark">Custom Trip Requests</h1>
-                <p className="text-gray-500 text-sm">{trips.length} total requests</p>
-            </div>
-
-            {loading ? (
-                <div className="flex items-center justify-center py-20"><Loader2 size={32} className="animate-spin text-teal" /></div>
-            ) : (
-                <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
-                    <div className="overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead className="bg-stone-50 border-b border-gray-100">
-                                <tr>
-                                    {['Customer', 'Destination', 'Days', 'People', 'Start Date', 'Activities', 'Status', 'Update'].map(h => (
-                                        <th key={h} className="text-left px-5 py-3.5 text-xs font-semibold text-gray-500 uppercase tracking-wide">{h}</th>
-                                    ))}
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-50">
-                                {trips.length === 0 ? (
-                                    <tr><td colSpan={8} className="text-center py-12 text-gray-400">No custom trip requests yet.</td></tr>
-                                ) : trips.map((t) => (
-                                    <tr key={t.id} className="hover:bg-stone-50">
-                                        <td className="px-5 py-4">
-                                            <p className="font-medium text-dark">{t.customerName}</p>
-                                            <p className="text-gray-400 text-xs">{t.customerEmail}</p>
-                                            <p className="text-gray-400 text-xs">{t.customerPhone}</p>
-                                        </td>
-                                        <td className="px-5 py-4 font-medium text-teal">{t.destination}</td>
-                                        <td className="px-5 py-4 text-gray-500">{t.days}d</td>
-                                        <td className="px-5 py-4 text-gray-500">{t.numberOfPeople}</td>
-                                        <td className="px-5 py-4 text-gray-500 text-xs">
-                                            {t.startDate ? formatDate(t.startDate) : '—'}
-                                        </td>
-                                        <td className="px-5 py-4 text-gray-500 max-w-xs">
-                                            <p className="line-clamp-2 text-xs">{t.activities}</p>
-                                        </td>
-                                        <td className="px-5 py-4">
-                                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(t.status)}`}>
-                                                {t.status}
-                                            </span>
-                                        </td>
-                                        <td className="px-5 py-4">
-                                            <select value={t.status} onChange={e => updateStatus(t.id, e.target.value)}
-                                                className="border border-gray-200 rounded-lg px-2 py-1 text-xs focus:outline-none focus:ring-1 focus:ring-teal">
-                                                {STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-                                            </select>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
+            <PageTitle title="Custom Trip Requests" subtitle={trips ? `${trips.length} total` : undefined} />
+            {loading ? <Spinner /> : error || !trips ? <LoadError message={error} onRetry={reload} /> : (
+                <TableCard headers={['Customer', 'Destination', 'Days', 'People', 'Start date', 'Activities', 'Status', 'Update']} isEmpty={trips.length === 0} empty="No custom trip requests yet.">
+                    {trips.map((t) => {
+                        const image = t.image || t.posterImage;
+                        return (
+                            <tr key={t.id} className="align-top hover:bg-surface">
+                                <td className="px-4 py-3.5">
+                                    <p className="font-medium text-dark">{t.customerName}</p>
+                                    <p className="text-xs text-text-muted">{t.customerEmail}</p>
+                                    <p className="text-xs text-text-muted">{t.customerPhone}</p>
+                                </td>
+                                <td className="px-4 py-3.5 font-medium text-dark">{t.destination}</td>
+                                <td className="px-4 py-3.5">{t.days}d</td>
+                                <td className="px-4 py-3.5">{t.numberOfPeople}</td>
+                                <td className="whitespace-nowrap px-4 py-3.5 text-xs">{t.startDate ? formatDate(t.startDate) : '—'}</td>
+                                <td className="min-w-64 max-w-sm px-4 py-3.5 text-xs">
+                                    <details>
+                                        <summary className="line-clamp-2">{t.activities}</summary>
+                                        <p className="mt-2 whitespace-pre-line">{t.activities}</p>
+                                    </details>
+                                    {image && <a href={image} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block font-semibold text-accent">View attached image</a>}
+                                </td>
+                                <td className="px-4 py-3.5"><Pill className={getStatusColor(t.status)}>{t.status}</Pill></td>
+                                <td className="px-4 py-3.5">
+                                    <select aria-label={`Status of ${t.customerName}'s request`} value={t.status} onChange={(e) => updateStatus(t.id, e.target.value as CustomTripStatus)} className="rounded-lg border border-border bg-white px-2 py-1.5 text-xs">
+                                        {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                                    </select>
+                                </td>
+                            </tr>
+                        );
+                    })}
+                </TableCard>
             )}
         </div>
     );

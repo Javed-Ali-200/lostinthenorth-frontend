@@ -1,24 +1,19 @@
-import { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { handleError, successResponse } from '@/lib/apiResponse';
+import { requireAdmin } from '@/lib/auth';
+import { ApiError } from '@/lib/errors';
 import prisma from '@/lib/prisma';
-import { authenticate, requireAdmin } from '@/lib/auth';
-import { successResponse, errorResponse } from '@/lib/apiResponse';
 
 export async function GET(req: NextRequest) {
     try {
-        const user = await authenticate(req);
-        requireAdmin(user);
-
+        const { id } = await requireAdmin(req);
         const admin = await prisma.user.findUnique({
-            where: { id: user.id },
-            select: { id: true, email: true, name: true, role: true, createdAt: true }
+            where: { id },
+            select: { id: true, email: true, name: true, role: true, createdAt: true },
         });
-
-        if (!admin) {
-            return errorResponse('Admin not found.', 404);
-        }
-
+        if (!admin) throw new ApiError(404, 'Admin not found.');
         return successResponse(admin, 'Profile retrieved');
-    } catch (err: any) {
-        return errorResponse(err.message || 'Server error', 401);
+    } catch (error) {
+        return handleError(error, 'admin profile');
     }
 }

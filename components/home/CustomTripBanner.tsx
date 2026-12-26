@@ -12,7 +12,7 @@ export default function CustomTripBanner() {
 
             <div className="container-max px-6 relative z-10">
                 <div className="max-w-xl">
-                    <span className="section-tag">
+                    <span className="section-tag text-white/70">
                         <span className="section-tag-line" />
                         Tailored Journeys
                     </span>
@@ -24,7 +24,7 @@ export default function CustomTripBanner() {
                     </p>
                     <Link
                         href="/custom-trip"
-                        className="btn bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)] shadow-lg hover:shadow-xl"
+                        className="btn btn-primary"
                     >
                         Plan My Custom Trip →
                     </Link>

@@ -111,7 +111,7 @@ function StatItem({
             <p className="font-display text-3xl md:text-4xl font-bold text-white mb-1">
                 {count.toLocaleString()}{suffix}
             </p>
-            <p className="text-xs font-semibold uppercase tracking-widest text-white/50">{label}</p>
+            <p className="text-xs font-semibold uppercase tracking-widest text-white/70">{label}</p>
         </div>
     );
 }

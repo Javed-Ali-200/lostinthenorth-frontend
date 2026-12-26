@@ -1,62 +1,40 @@
 'use client';
 
-import React, { useState } from 'react';
-import { Search, Loader2 } from 'lucide-react';
+import { useState } from 'react';
+import { Loader2, Search } from 'lucide-react';
 
-interface TrackingFormProps {
+interface Props {
     onTrack: (reference: string, email: string) => void;
     isLoading: boolean;
+    error: string;
+    initialReference: string;
 }
 
-export default function TrackingForm({ onTrack, isLoading }: TrackingFormProps) {
-    const [reference, setReference] = useState('');
+export default function TrackingForm({ onTrack, isLoading, error, initialReference }: Props) {
+    const [reference, setReference] = useState(initialReference);
     const [email, setEmail] = useState('');
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        onTrack(reference, email);
+        onTrack(reference.trim(), email.trim());
     };
 
     return (
-        <div className="w-full max-w-2xl mx-auto bg-white rounded-2xl p-8 shadow-xl -mt-20 relative z-20 border border-gray-100">
-            <div className="text-center mb-6">
-                <p className="text-sm text-gray-400">Enter your booking reference and email to track your expedition</p>
-            </div>
-            <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <label className="input-label">Booking Reference</label>
-                    <input
-                        type="text"
-                        placeholder="e.g. LN-99234"
-                        value={reference}
-                        onChange={(e) => setReference(e.target.value)}
-                        className="input"
-                        required
-                    />
-                </div>
-                <div>
-                    <label className="input-label">Email Address</label>
-                    <input
-                        type="email"
-                        placeholder="you@example.com"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        className="input"
-                        required
-                    />
-                </div>
-                <div className="md:col-span-2">
-                    <button
-                        type="submit"
-                        disabled={isLoading}
-                        className="btn btn-full bg-[var(--color-primary)] text-white hover:bg-[var(--color-primary-light)] disabled:opacity-50 gap-2"
-                    >
-                        {isLoading
-                            ? <><Loader2 size={16} className="animate-spin" /> Searching…</>
-                            : <><Search size={16} /> Track My Booking</>
-                        }
-                    </button>
-                </div>
+        <div className="relative z-10 mx-auto -mt-8 w-full max-w-2xl rounded-2xl border border-border bg-white p-6 shadow-xl sm:p-8">
+            <p className="mb-6 text-center text-sm text-text-muted">Both values are in your confirmation email.</p>
+            <form onSubmit={submit} className="grid gap-4 md:grid-cols-2">
+                <label>
+                    <span className="input-label">Booking reference</span>
+                    <input type="text" required placeholder="e.g. LIN-2026-0001" value={reference} onChange={(e) => setReference(e.target.value)} className="input uppercase placeholder:normal-case" />
+                </label>
+                <label>
+                    <span className="input-label">Email address</span>
+                    <input type="email" required autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} className="input" />
+                </label>
+                {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 md:col-span-2">{error}</p>}
+                <button type="submit" disabled={isLoading} className="btn btn-primary btn-full md:col-span-2">
+                    {isLoading ? <><Loader2 size={16} className="animate-spin" aria-hidden /> Searching…</> : <><Search size={16} aria-hidden /> Track my booking</>}
+                </button>
             </form>
         </div>
     );

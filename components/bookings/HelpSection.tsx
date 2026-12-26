@@ -1,64 +1,32 @@
-'use client';
+import { Mail, MessageSquare, PhoneCall } from 'lucide-react';
+import { SITE, mailtoUrl, whatsappUrl } from '@/lib/site';
 
-import React from 'react';
-import { MessageSquare, Mail, PhoneCall } from 'lucide-react';
+const ITEMS = [
+    { icon: MessageSquare, title: 'Live Chat', sub: 'On WhatsApp', href: whatsappUrl('Hello, I need help with my booking.') },
+    { icon: Mail, title: 'Email Support', sub: 'Same day reply', href: mailtoUrl('Booking support') },
+    { icon: PhoneCall, title: 'Emergency Line', sub: SITE.phone, href: SITE.phoneHref },
+];
 
 export default function HelpSection() {
-    const items = [
-        {
-            icon: MessageSquare,
-            title: 'Live Chat',
-            sub: '~2 min wait',
-            dark: false,
-            href: '#',
-        },
-        {
-            icon: Mail,
-            title: 'Email Support',
-            sub: 'Same day reply',
-            dark: false,
-            href: 'mailto:lostinthenorth22@gmail.com',
-        },
-        {
-            icon: PhoneCall,
-            title: 'Emergency Line',
-            sub: 'Direct satellite link',
-            dark: true,
-            href: 'tel:+923443845506',
-        },
-    ];
-
     return (
-        <div className="mt-12 rounded-2xl overflow-hidden" style={{ background: 'var(--color-surface-alt)' }}>
-            <div className="max-w-5xl mx-auto px-6 py-10 flex flex-col lg:flex-row items-center justify-between gap-8">
-                <div className="text-center lg:text-left">
-                    <h2 className="font-display text-2xl font-bold text-[var(--color-dark)] mb-1">Need Help?</h2>
-                    <p className="text-gray-500 text-sm">Our expedition desk is available 24/7 for active travelers.</p>
-                </div>
-
-                <div className="flex flex-wrap justify-center gap-4">
-                    {items.map(({ icon: Icon, title, sub, dark, href }) => (
-                        <a
-                            key={title}
-                            href={href}
-                            className={`flex items-center gap-3 rounded-xl px-5 py-4 w-56 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md ${
-                                dark ? 'text-white' : 'bg-white text-[var(--color-dark)] border border-gray-100'
-                            }`}
-                            style={dark ? { background: 'var(--gradient-primary-light)' } : {}}
-                        >
-                            <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${
-                                dark ? 'bg-white/10' : 'bg-[var(--color-primary-50)]'
-                            }`}>
-                                <Icon size={18} style={{ color: dark ? 'var(--color-accent)' : 'var(--color-primary)' }} />
-                            </div>
-                            <div>
-                                <p className="text-sm font-bold">{title}</p>
-                                <p className={`text-[10px] ${dark ? 'text-white/50' : 'text-gray-400'}`}>{sub}</p>
-                            </div>
-                        </a>
-                    ))}
-                </div>
+        <section className="mt-12 flex flex-col items-center justify-between gap-6 rounded-2xl bg-surface-alt px-6 py-8 lg:flex-row">
+            <div className="text-center lg:text-left">
+                <h2 className="font-display mb-1 text-2xl font-bold">Need help?</h2>
+                <p className="text-sm text-text-muted">Our expedition desk is available 24/7 for active travellers.</p>
             </div>
-        </div>
+            <ul className="grid w-full gap-3 sm:grid-cols-3 lg:w-auto">
+                {ITEMS.map(({ icon: Icon, title, sub, href }) => (
+                    <li key={title}>
+                        <a href={href} {...(href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})} className="card flex h-full items-center gap-3 px-4 py-4">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent-10"><Icon size={18} className="text-accent" aria-hidden /></span>
+                            <span>
+                                <span className="block text-sm font-bold text-dark">{title}</span>
+                                <span className="block text-xs text-text-muted">{sub}</span>
+                            </span>
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </section>
     );
 }

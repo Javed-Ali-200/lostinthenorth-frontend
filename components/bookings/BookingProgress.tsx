@@ -1,80 +1,36 @@
-'use client';
+import { Check, Clock, Flag, MapPin, Package, XCircle } from 'lucide-react';
+import type { BookingStatus } from '@/types';
 
-import React from 'react';
-import { Check, Package, MapPin, Flag, Star } from 'lucide-react';
-
-interface ProgressStepProps {
-    status: string;
-}
-
-const steps = [
+const STEPS = [
+    { id: 'PENDING', label: 'Requested', icon: Clock },
     { id: 'CONFIRMED', label: 'Confirmed', icon: Check },
     { id: 'PREPARING', label: 'Preparing', icon: Package },
     { id: 'EXPEDITION_LIVE', label: 'Live', icon: MapPin },
     { id: 'COMPLETED', label: 'Completed', icon: Flag },
-    { id: 'REVIEW', label: 'Review', icon: Star },
 ];
 
-export default function BookingProgress({ status }: ProgressStepProps) {
-    const getStatusIndex = (currentStatus: string) => {
-        switch (currentStatus) {
-            case 'CONFIRMED': return 0;
-            case 'PREPARING': return 1;
-            case 'EXPEDITION_LIVE': return 2;
-            case 'COMPLETED': return 3;
-            case 'REVIEW': return 4;
-            default: return 0;
-        }
-    };
+export default function BookingProgress({ status }: { status: BookingStatus }) {
+    if (status === 'CANCELLED') {
+        return (
+            <p role="status" className="mx-auto mb-8 flex max-w-2xl items-center justify-center gap-2 rounded-xl bg-red-50 px-4 py-4 text-sm font-semibold text-red-700">
+                <XCircle size={18} aria-hidden /> This booking has been cancelled.
+            </p>
+        );
+    }
 
-    const currentIndex = getStatusIndex(status);
+    const current = Math.max(0, STEPS.findIndex((s) => s.id === status));
 
     return (
-        <div className="w-full max-w-4xl mx-auto py-10 px-4">
-            {/* Desktop stepper */}
-            <div className="relative flex items-start justify-between">
-                {/* Background connector line */}
-                <div className="absolute top-5 left-0 w-full h-0.5 bg-gray-100 z-0" />
-                {/* Active connector line */}
-                <div
-                    className="absolute top-5 left-0 h-0.5 z-0 transition-all duration-700 ease-in-out"
-                    style={{
-                        width: `${(currentIndex / (steps.length - 1)) * 100}%`,
-                        background: 'var(--color-primary)',
-                    }}
-                />
-
-                {steps.map((step, index) => {
-                    const Icon = step.icon;
-                    const isActive = index <= currentIndex;
-                    const isCurrent = index === currentIndex;
-
-                    return (
-                        <div key={step.id} className="relative z-10 flex flex-col items-center gap-3">
-                            <div
-                                className={`w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300 ${
-                                    isActive
-                                        ? 'text-white shadow-lg'
-                                        : 'bg-white text-gray-300 border-2 border-gray-100'
-                                } ${isCurrent ? 'scale-110' : ''}`}
-                                style={isActive ? {
-                                    background: 'var(--color-primary)',
-                                    boxShadow: isCurrent ? '0 0 0 4px rgba(15,76,92,0.15)' : undefined,
-                                } : {}}
-                            >
-                                <Icon size={18} />
-                            </div>
-                            <span
-                                className={`text-[10px] font-bold uppercase tracking-widest ${
-                                    isActive ? 'text-[var(--color-primary)]' : 'text-gray-400'
-                                }`}
-                            >
-                                {step.label}
-                            </span>
-                        </div>
-                    );
-                })}
-            </div>
-        </div>
+        <ol className="mx-auto mb-10 flex max-w-4xl items-start" aria-label="Booking progress">
+            {STEPS.map(({ id, label, icon: Icon }, i) => (
+                <li key={id} aria-current={i === current ? 'step' : undefined} className="relative flex flex-1 flex-col items-center gap-2">
+                    {i > 0 && <span className={`absolute right-1/2 top-5 h-0.5 w-full ${i <= current ? 'bg-dark' : 'bg-border'}`} />}
+                    <span className={`relative flex h-10 w-10 items-center justify-center rounded-full border-2 ${i <= current ? 'border-dark bg-dark text-white' : 'border-border bg-white text-text-muted'} ${i === current ? 'ring-4 ring-accent-15' : ''}`}>
+                        <Icon size={17} aria-hidden />
+                    </span>
+                    <span className={`text-center text-[10px] font-bold uppercase tracking-wider sm:text-xs ${i <= current ? 'text-dark' : 'text-text-muted'}`}>{label}</span>
+                </li>
+            ))}
+        </ol>
     );
 }

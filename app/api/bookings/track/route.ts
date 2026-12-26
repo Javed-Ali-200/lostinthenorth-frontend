@@ -1,45 +1,40 @@
-import { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { handleError, successResponse } from '@/lib/apiResponse';
+import { ApiError } from '@/lib/errors';
 import prisma from '@/lib/prisma';
-import { successResponse, errorResponse } from '@/lib/apiResponse';
+import { rateLimit } from '@/lib/rateLimit';
+import { parse } from '@/lib/request';
+import { trackBookingSchema } from '@/lib/validation/schemas';
 
-/**
- * GET /api/bookings/track
- * Guest tracks booking by reference (bookingNumber) and email
- */
+/** GET /api/bookings/track — a guest looks up a booking by reference and e-mail. */
 export async function GET(req: NextRequest) {
     try {
-        const { searchParams } = new URL(req.url);
-        const bookingNumber = searchParams.get('bookingNumber');
-        const email = searchParams.get('email');
-
-        if (!bookingNumber || !email) {
-            return errorResponse('Booking reference and email are required', 400);
+        rateLimit(req, 'track', 20, 10 * 60_000);
+        const query = req.nextUrl.searchParams;
+        if (!query.get('bookingNumber') || !query.get('email')) {
+            throw new ApiError(400, 'Booking reference and email are required');
         }
+        const { bookingNumber, email } = parse(trackBookingSchema, Object.fromEntries(query));
 
         const booking = await prisma.booking.findFirst({
             where: {
-                bookingNumber,
-                customerEmail: {
-                    equals: email,
-                    mode: 'insensitive',
-                },
+                bookingNumber: bookingNumber.toUpperCase(),
+                customerEmail: { equals: email, mode: 'insensitive' },
             },
             include: {
                 tour: true,
                 hotel: true,
                 car: true,
                 offer: true,
-                payment: true,
                 trekking: true,
+                // Gateway identifiers stay server-side.
+                payment: { select: { amount: true, currency: true, status: true, paymentMethod: true } },
             },
         });
-
-        if (!booking) {
-            return errorResponse('Booking not found with provided reference and email.', 404);
-        }
+        if (!booking) throw new ApiError(404, 'Booking not found with provided reference and email.');
 
         return successResponse(booking, 'Booking found successfully');
-    } catch (err: any) {
-        return errorResponse(err.message || 'Server error', 500);
+    } catch (error) {
+        return handleError(error, 'track booking');
     }
 }

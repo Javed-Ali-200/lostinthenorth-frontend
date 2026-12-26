@@ -1,40 +1,21 @@
-import { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { handleError, successResponse } from '@/lib/apiResponse';
+import { requireAdmin } from '@/lib/auth';
+import { ApiError } from '@/lib/errors';
 import prisma from '@/lib/prisma';
-import { authenticate, requireAdmin } from '@/lib/auth';
-import { successResponse, errorResponse } from '@/lib/apiResponse';
 
-interface RouteParams {
-    params: Promise<{ id: string }>;
-}
-
-/**
- * GET /api/bookings/admin/[id]
- * Admin: Get details of a single booking
- */
-export async function GET(req: NextRequest, { params }: RouteParams) {
+/** GET /api/bookings/admin/[id] */
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
+        await requireAdmin(req);
         const { id } = await params;
-        const user = await authenticate(req);
-        requireAdmin(user);
-
         const booking = await prisma.booking.findUnique({
             where: { id },
-            include: {
-                tour: true,
-                hotel: true,
-                car: true,
-                offer: true,
-                payment: true,
-                trekking: true,
-            },
+            include: { tour: true, hotel: true, car: true, offer: true, payment: true, trekking: true },
         });
-
-        if (!booking) {
-            return errorResponse('Booking not found.', 404);
-        }
-
+        if (!booking) throw new ApiError(404, 'Booking not found.');
         return successResponse(booking, 'Booking retrieved successfully');
-    } catch (err: any) {
-        return errorResponse(err.message || 'Server error', 500);
+    } catch (error) {
+        return handleError(error, 'get booking');
     }
 }

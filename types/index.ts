@@ -6,6 +6,7 @@ export interface Tour {
     price: number;
     duration: number; // days
     location: string;
+    image?: string | null;
     images: string[];
     featured: boolean;
     itinerary?: string | null; // JSON string
@@ -49,6 +50,7 @@ export interface Hotel {
     location: string;
     description: string;
     pricePerNight: number;
+    image?: string | null;
     images: string[];
     amenities: string[];
     rating: number;
@@ -80,7 +82,7 @@ export interface Car {
 
 // ─── Booking Types ─────────────────────────────────────────────────────────────
 export type ServiceType = 'TOUR' | 'HOTEL' | 'CAR' | 'OFFER' | 'TREKKING';
-export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
+export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'PREPARING' | 'EXPEDITION_LIVE' | 'COMPLETED' | 'CANCELLED';
 export type PaymentStatus = 'PENDING' | 'COMPLETED' | 'REFUNDED' | 'FAILED';
 
 export interface Booking {
@@ -103,6 +105,7 @@ export interface Booking {
     hotel?: Hotel;
     car?: Car;
     trekking?: Trekking;
+    offer?: { id: string; title: string } | null;
     createdAt: Date | string;
     updatedAt: Date | string;
 }
@@ -138,8 +141,8 @@ export interface CustomTrip {
     numberOfPeople: number;
     posterImage?: string | null;
     image?: string | null;
-    hotel?: Hotel;
-    car?: Car;
+    hotel?: Hotel | null;
+    car?: Car | null;
     createdAt: Date | string;
     updatedAt: Date | string;
 }
@@ -176,4 +179,15 @@ export interface ItineraryDay {
     title: string;
     description: string;
     activities?: string[];
+}
+
+// ─── Admin dashboard ──────────────────────────────────────────────────────────
+export interface AdminStats {
+    tours: number;
+    trekkings: number;
+    hotels: number;
+    cars: number;
+    bookings: number;
+    pendingBookings: number;
+    customTrips: number;
 }

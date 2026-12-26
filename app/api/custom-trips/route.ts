@@ -1,60 +1,32 @@
-import { NextRequest } from 'next/server';
+import type { NextRequest } from 'next/server';
+import { handleError, successResponse } from '@/lib/apiResponse';
+import { ApiError } from '@/lib/errors';
 import prisma from '@/lib/prisma';
-import { validate } from '@/lib/validate';
+import { rateLimit } from '@/lib/rateLimit';
+import { parse, readBody } from '@/lib/request';
+import { uploadImages } from '@/lib/storage';
 import { createCustomTripSchema } from '@/lib/validation/schemas';
-import { successResponse, errorResponse } from '@/lib/apiResponse';
-import { uploadToSupabase } from '@/lib/storage';
-import { Prisma } from '@prisma/client';
 
-/**
- * POST /api/custom-trips
- * Guest submits a custom trip request
- */
+/** POST /api/custom-trips — guest request. Price and status are set by the team, never the client. */
 export async function POST(req: NextRequest) {
     try {
-        let data: any = {};
-        const contentType = req.headers.get('content-type') || '';
+        rateLimit(req, 'custom-trip', 5, 10 * 60_000);
+        const { data, files } = await readBody(req);
+        const { hotelId, carId, startDate, ...trip } = parse(createCustomTripSchema, data);
+        if ((files.image?.length ?? 0) > 1) throw new ApiError(422, 'Attach a single image.');
+        const [image] = files.image ? await uploadImages(files.image, 'custom-trips') : [];
 
-        if (contentType.includes('multipart/form-data')) {
-            const formData = await req.formData();
-            formData.forEach((value, key) => {
-                data[key] = value;
-            });
-
-            const imageFile = formData.get('image') as File | null;
-            if (imageFile && imageFile instanceof File && imageFile.size > 0) {
-                data.image = await uploadToSupabase(imageFile, 'custom-trips');
-            }
-        } else {
-            data = await req.json();
-        }
-
-        const valErrors = validate(createCustomTripSchema, { body: data });
-        if (valErrors) {
-            return errorResponse('Validation failed', 422, valErrors);
-        }
-
-        const tripData: Prisma.CustomTripCreateInput = {
-            customerName: data.customerName,
-            customerEmail: data.customerEmail,
-            customerPhone: data.customerPhone,
-            destination: data.destination,
-            days: parseInt(data.days, 10),
-            activities: data.activities,
-            numberOfPeople: data.numberOfPeople ? parseInt(data.numberOfPeople, 10) : 1,
-            startDate: data.startDate ? new Date(data.startDate) : null,
-            totalPrice: data.totalPrice ? parseFloat(data.totalPrice) : 0,
-            image: data.image || data.posterImage || null,
-            hotel: data.hotelId ? { connect: { id: data.hotelId } } : undefined,
-            car: data.carId ? { connect: { id: data.carId } } : undefined,
-        };
-
-        const newTrip = await prisma.customTrip.create({
-            data: tripData,
+        const created = await prisma.customTrip.create({
+            data: {
+                ...trip,
+                startDate: startDate ? new Date(startDate) : null,
+                image: image ?? null,
+                hotel: hotelId ? { connect: { id: hotelId } } : undefined,
+                car: carId ? { connect: { id: carId } } : undefined,
+            },
         });
-
-        return successResponse(newTrip, 'Custom trip request submitted successfully', 201);
-    } catch (err: any) {
-        return errorResponse(err.message || 'Server error', 500);
+        return successResponse(created, 'Custom trip request submitted successfully', 201);
+    } catch (error) {
+        return handleError(error, 'create custom trip');
     }
 }

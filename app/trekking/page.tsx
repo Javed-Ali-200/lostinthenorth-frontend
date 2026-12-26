@@ -1,18 +1,22 @@
-import Image from 'next/image';
-import prisma from '@/lib/prisma';
+import { Suspense } from 'react';
+import Link from 'next/link';
+import { Award, Check, MapPin, Mountain, ShieldCheck, TrendingUp, Users } from 'lucide-react';
+import ListingFilters from '@/components/listing/ListingFilters';
+import Results from '@/components/listing/Results';
 import TrekkingCard from '@/components/trekking/TrekkingCard';
-import { Search, MapPin, Check, TrendingUp, Users, Award, ShieldCheck, Star } from 'lucide-react';
-import type { Trekking } from '@/types';
+import PageHeader from '@/components/ui/PageHeader';
+import { CardGridSkeleton } from '@/components/ui/Skeleton';
+import { getTrekkings } from '@/lib/data';
+import { PRICE_SORTS, matchesText, param, sortByPrice, type SearchParams } from '@/lib/filters';
+import { unsplash } from '@/lib/images';
+import { toLines } from '@/lib/utils';
 
-export const metadata = { title: 'Trekking Expeditions – The Lost in the North' };
+export const metadata = {
+    title: 'Trekking Expeditions',
+    description: "Trekking expeditions through Pakistan's Karakoram, Himalayas and Hindukush.",
+};
 
-async function getTrekkings() {
-    try {
-        return await prisma.trekking.findMany({ orderBy: { createdAt: 'desc' } });
-    } catch {
-        return [];
-    }
-}
+const DIFFICULTIES = ['Easy', 'Moderate', 'Challenging', 'Extreme'];
 
 const LOCATION_TAGS = ['Karakoram', 'Himalayas', 'Hindukush', 'Baltistan', 'Gilgit', 'Chitral', 'Skardu', 'Nagar'];
 
@@ -44,141 +48,126 @@ const STATS = [
     { label: 'Expert Guides', value: '25+', icon: ShieldCheck },
 ];
 
-export default async function TrekkingPage() {
-    const trekkings = await getTrekkings();
+interface Filters { search: string; tag: string; difficulty: string; sort: string }
+
+async function TrekResults({ search, tag, difficulty, sort }: Filters) {
+    const all = await getTrekkings();
+    const wanted = tag.toLowerCase();
+    const treks = sortByPrice(
+        all.filter(
+            (t) =>
+                (!difficulty || t.difficulty === difficulty) &&
+                (!wanted || toLines(t.locationTags).some((x) => x.toLowerCase().includes(wanted))) &&
+                matchesText(search, t.title, t.location, t.description, t.locationTags),
+        ),
+        sort,
+        (t) => t.price,
+    );
+    return (
+        <Results count={treks.length} total={all.length} noun="expeditions" icon={Mountain} clearHref="/trekking" columns="md:grid-cols-2">
+            {treks.map((trek) => <TrekkingCard key={trek.id} trek={trek} />)}
+        </Results>
+    );
+}
+
+export default async function TrekkingPage({ searchParams }: { searchParams: SearchParams }) {
+    const query = await searchParams;
+    const search = param(query.search);
+    const tag = param(query.tag);
+    const difficulty = param(query.difficulty);
+    const sort = param(query.sort);
 
     return (
-        <div className="bg-white">
-            {/* Page Header */}
-            <div 
-                className="page-header section-padding"
-                style={{ backgroundImage: "url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=2070&auto=format&fit=crop')" }}
+        <>
+            <PageHeader
+                image={unsplash('photo-1464822759023-fed622ff2c3b', 2000)}
+                eyebrow="Active expeditions"
+                title={<>Trekking Expeditions <span className="text-accent">in Pakistan</span></>}
+                description="Embark on an epic adventure through Pakistan's legendary mountain ranges: the Karakoram, Himalayas, and Hindukush."
             >
-                <div className="container-max px-4">
-                    <span className="section-tag text-white">
-                        <span className="section-tag-line bg-white" style={{ backgroundColor: '#ffffff' }} />
-                        Active Expeditions 2024
-                    </span>
-                    <h1 className="font-display text-4xl md:text-5xl font-bold mt-2 mb-4 text-white text-shadow-md">
-                        Trekking Expeditions <span className="text-[var(--color-accent)]">in Pakistan</span>
-                    </h1>
-                    <p className="text-gray-200 max-w-lg leading-relaxed text-shadow-sm font-medium mb-6">
-                        Embark on an epic adventure through Pakistan's legendary mountain ranges: the Karakoram, Himalayas, and Hindukush. Our trekking expeditions offer unparalleled access to pristine alpine meadows and remote valleys.
-                    </p>
-                    <div className="flex flex-wrap gap-2.5">
-                        {LOCATION_TAGS.map((tag) => (
-                            <button key={tag} className="bg-[var(--color-primary)] hover:bg-[var(--color-primary-light)] text-white px-4 py-1.5 rounded-full text-xs font-bold transition-all hover:scale-105 flex items-center gap-1.5 shadow-md">
-                                <MapPin size={12} className="shrink-0" /> {tag}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </div>
+                <ul className="mt-5 flex flex-wrap gap-2 pb-4">
+                    {LOCATION_TAGS.map((name) => (
+                        <li key={name}>
+                            <Link
+                                href={name === tag ? '/trekking' : `/trekking?tag=${name}`}
+                                aria-current={name === tag ? 'true' : undefined}
+                                className={`flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${name === tag ? 'bg-accent text-white' : 'bg-white/95 text-dark hover:bg-white'}`}
+                            >
+                                <MapPin size={12} aria-hidden /> {name}
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </PageHeader>
 
-            {/* Search Bar Floating */}
-            <div className="container-max relative z-20 -mt-10 px-4">
-                <div className="bg-white border border-gray-200 p-4 rounded-3xl shadow-[0_10px_35px_rgba(0,0,0,0.08)] flex flex-col md:flex-row gap-4">
-                    <div className="flex-1 relative">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-                        <input 
-                            type="text" 
-                            placeholder="Search by trek name..."
-                            className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-3.5 pl-12 pr-4 text-[var(--color-dark)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:bg-white transition-all placeholder:text-gray-400"
-                        />
-                    </div>
-                    <div className="w-full md:w-48">
-                        <select className="w-full bg-gray-50 border border-gray-200 rounded-2xl py-3.5 px-4 text-[var(--color-dark)] focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:bg-white transition-all appearance-none cursor-pointer">
-                            <option value="">All Trekkings</option>
-                            <option value="karakoram">Karakoram</option>
-                            <option value="himalayas">Himalayas</option>
-                        </select>
-                    </div>
-                    <button className="btn bg-[var(--color-accent)] hover:bg-[var(--color-accent-hover)] text-white px-8 py-3.5 rounded-2xl font-bold flex items-center justify-center gap-2 transition-all hover:scale-[1.02] active:scale-95 shadow-lg">
-                        <Search size={20} /> Search
-                    </button>
-                </div>
-            </div>
+            <div className="container-max px-4 pb-16 lg:px-8">
+                <ListingFilters
+                    action="/trekking"
+                    search={search}
+                    placeholder="Search by trek name"
+                    selects={[
+                        { name: 'difficulty', label: 'Difficulty', value: difficulty, options: [{ value: '', label: 'Any difficulty' }, ...DIFFICULTIES.map((d) => ({ value: d, label: d }))] },
+                        { name: 'sort', label: 'Sort by', value: sort, options: PRICE_SORTS },
+                    ]}
+                    hidden={{ tag }}
+                />
 
-            {/* Main Content */}
-            <section className="section-padding pt-24 bg-[var(--color-surface)]">
-                <div className="container-max px-4">
-                    <div className="flex flex-col lg:flex-row gap-12">
-                        {/* Listings Grid */}
-                        <div className="lg:w-2/3">
-                            <h2 className="font-display text-3xl font-bold text-[var(--color-text-heading)] mb-10 flex items-center gap-4">
-                                Available Trekkings <span className="text-[var(--color-accent)]">- all</span>
+                <div className="flex flex-col gap-10 pt-8 lg:flex-row">
+                    <section className="lg:w-2/3">
+                        <h2 className="font-display mb-4 text-2xl font-bold">
+                            Available Trekkings{tag && <span className="text-accent"> in {tag}</span>}
+                        </h2>
+                        <Suspense key={`${search}|${tag}|${difficulty}|${sort}`} fallback={<CardGridSkeleton count={4} columns="md:grid-cols-2" />}>
+                            <TrekResults search={search} tag={tag} difficulty={difficulty} sort={sort} />
+                        </Suspense>
+                    </section>
+
+                    <aside className="space-y-6 lg:w-1/3">
+                        <div className="rounded-2xl border border-border bg-white p-6 shadow-card">
+                            <h2 className="font-display mb-5 flex items-center gap-3 text-xl font-bold">
+                                <Award className="text-accent" aria-hidden /> Trek Highlights
                             </h2>
-
-                            {trekkings.length === 0 ? (
-                                <div className="text-center py-20 bg-white rounded-3xl border border-dashed border-gray-200">
-                                    <div className="text-6xl mb-4 opacity-30">🏔️</div>
-                                    <p className="text-gray-500 font-medium">No trekking expeditions found matching your criteria.</p>
-                                </div>
-                            ) : (
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                                    {trekkings.map((trek) => (
-                                        <TrekkingCard key={trek.id} trek={trek} />
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Sidebars */}
-                        <div className="lg:w-1/3 space-y-8">
-                            {/* Treks Highlights */}
-                            <div className="bg-white p-8 rounded-3xl border border-[var(--color-border)] shadow-sm">
-                                <h3 className="font-display text-xl font-bold text-[var(--color-text-heading)] mb-6 flex items-center gap-3">
-                                    <Award className="text-[var(--color-primary)]" /> Treks Highlights
-                                </h3>
-                                <ul className="space-y-6">
-                                    {HIGHLIGHTS.map((h, i) => (
-                                        <li key={i} className="flex gap-4">
-                                            <span className="w-2 h-2 rounded-full bg-[var(--color-primary)] mt-1.5 shrink-0" />
-                                            <div>
-                                                <h4 className="font-bold text-sm text-[var(--color-text-heading)] mb-1">{h.title}:</h4>
-                                                <p className="text-xs text-[var(--color-text-body)] leading-relaxed font-light">{h.desc}</p>
-                                            </div>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-
-                            {/* Inclusions */}
-                            <div className="bg-white p-8 rounded-3xl border border-[var(--color-border)] shadow-sm">
-                                <h3 className="font-display text-xl font-bold text-[var(--color-text-heading)] mb-6 flex items-center gap-3">
-                                    <Check className="text-[var(--color-primary)]" /> Inclusions
-                                </h3>
-                                <ul className="space-y-3">
-                                    {INCLUSIONS.map((inc, i) => (
-                                        <li key={i} className="flex gap-3 text-xs text-[var(--color-text-body)] leading-relaxed">
-                                            <Check className="text-[var(--color-primary)] shrink-0 mt-0.5" size={14} />
-                                            <span>{inc}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-
-                            {/* Quick Stats */}
-                            <div className="bg-[var(--color-primary)] p-8 rounded-3xl text-white shadow-xl shadow-primary/20">
-                                <h3 className="font-display text-2xl font-bold mb-8">Quick Stats</h3>
-                                <div className="space-y-6">
-                                    {STATS.map((stat, i) => (
-                                        <div key={i} className="flex items-center justify-between group">
-                                            <div className="flex items-center gap-3">
-                                                <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center group-hover:bg-white group-hover:text-[var(--color-primary)] transition-all duration-300">
-                                                    <stat.icon size={20} />
-                                                </div>
-                                                <span className="text-sm font-medium text-white/90">{stat.label}</span>
-                                            </div>
-                                            <span className="text-xl font-bold">{stat.value}</span>
+                            <ul className="space-y-5">
+                                {HIGHLIGHTS.map((h) => (
+                                    <li key={h.title} className="flex gap-3">
+                                        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-dark" />
+                                        <div>
+                                            <h3 className="mb-1 text-sm font-bold">{h.title}</h3>
+                                            <p className="text-xs leading-relaxed">{h.desc}</p>
                                         </div>
-                                    ))}
-                                </div>
-                            </div>
+                                    </li>
+                                ))}
+                            </ul>
                         </div>
-                    </div>
+
+                        <details className="rounded-2xl border border-border bg-white p-6 shadow-card">
+                            <summary className="font-display text-xl font-bold">What our treks include</summary>
+                            <ul className="mt-4 space-y-3">
+                                {INCLUSIONS.map((item) => (
+                                    <li key={item} className="flex gap-3 text-xs leading-relaxed">
+                                        <Check className="mt-0.5 shrink-0 text-accent" size={14} aria-hidden /> {item}
+                                    </li>
+                                ))}
+                            </ul>
+                        </details>
+
+                        <div className="rounded-2xl bg-dark p-6 text-white">
+                            <h2 className="font-display mb-5 text-xl font-bold text-white">Quick Stats</h2>
+                            <dl className="space-y-4">
+                                {STATS.map(({ label, value, icon: Icon }) => (
+                                    <div key={label} className="flex items-center justify-between">
+                                        <dt className="flex items-center gap-3 text-sm text-white/90">
+                                            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10"><Icon size={20} aria-hidden /></span>
+                                            {label}
+                                        </dt>
+                                        <dd className="text-xl font-bold">{value}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </div>
+                    </aside>
                 </div>
-            </section>
-        </div>
+            </div>
+        </>
     );
 }

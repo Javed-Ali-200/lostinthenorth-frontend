@@ -1,53 +1,40 @@
-'use client';
+import { formatDate, formatPrice } from '@/lib/utils';
+import type { Booking } from '@/types';
 
-import React from 'react';
-
-interface BookingSummaryProps {
-    booking: any;
-}
-
-export default function BookingSummary({ booking }: BookingSummaryProps) {
-    const formatDate = (date: string) => {
-        return new Date(date).toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric',
-        });
-    };
+export default function BookingSummary({ booking }: { booking: Booking }) {
+    const service = booking.tour?.title ?? booking.trekking?.title ?? booking.hotel?.name ?? booking.car?.name ?? booking.offer?.title;
+    const label = 'mb-1 text-xs font-bold uppercase tracking-widest text-text-muted';
+    const value = 'font-bold text-dark';
 
     return (
-        <div className="bg-white rounded-2xl p-6 shadow-sm border border-gray-100">
-            <div className="flex items-center gap-3 mb-6">
-                <div className="w-1 h-7 rounded-full" style={{ background: 'var(--color-primary)' }} />
-                <h2 className="text-xl font-display font-bold text-[var(--color-dark)]">Booking Summary</h2>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-6 gap-x-10">
+        <section className="rounded-2xl border border-border bg-white p-6 shadow-card">
+            <h2 className="font-display mb-6 text-xl font-bold">Booking summary</h2>
+            <dl className="grid gap-6 sm:grid-cols-2">
+                {service && (
+                    <div className="sm:col-span-2">
+                        <dt className={label}>{booking.serviceType.toLowerCase()}</dt>
+                        <dd className={value}>{service}</dd>
+                    </div>
+                )}
                 <div>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">Primary Guest</span>
-                    <p className="text-base font-bold text-[var(--color-dark)]">{booking.customerName}</p>
-                    <p className="text-sm text-gray-400 mt-0.5">{booking.customerEmail}</p>
+                    <dt className={label}>Primary guest</dt>
+                    <dd className={value}>{booking.customerName}</dd>
+                    <dd className="break-all text-sm text-text-muted">{booking.customerEmail}</dd>
                 </div>
-
                 <div>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">Travel Dates</span>
-                    <p className="text-base font-bold text-[var(--color-dark)]">
-                        {formatDate(booking.startDate)} — {formatDate(booking.endDate)}
-                    </p>
+                    <dt className={label}>Travel dates</dt>
+                    <dd className={value}>{formatDate(booking.startDate)} – {formatDate(booking.endDate)}</dd>
+                    <dd className="text-sm text-text-muted">{booking.numberOfPeople} {booking.numberOfPeople === 1 ? 'person' : 'people'}</dd>
                 </div>
-
                 <div>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">Total Amount</span>
-                    <p className="text-2xl font-bold" style={{ color: 'var(--color-primary)' }}>
-                        PKR {booking.totalPrice?.toLocaleString()}
-                    </p>
+                    <dt className={label}>Total amount</dt>
+                    <dd className="text-2xl font-bold text-accent">{formatPrice(booking.totalPrice)}</dd>
                 </div>
-
                 <div>
-                    <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">Service Type</span>
-                    <span className="badge badge-primary">{booking.serviceType}</span>
+                    <dt className={label}>Payment</dt>
+                    <dd className={value}>{booking.paymentStatus}</dd>
                 </div>
-            </div>
-        </div>
+            </dl>
+        </section>
     );
 }

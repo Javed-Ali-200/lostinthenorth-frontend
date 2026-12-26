@@ -1,110 +1,64 @@
 'use client';
 
-import React, { useState } from 'react';
-import axios from 'axios';
-import { toast } from 'react-hot-toast';
-import TrackingForm from '@/components/bookings/TrackingForm';
-import BookingProgress from '@/components/bookings/BookingProgress';
-import BookingSummary from '@/components/bookings/BookingSummary';
-import NextSteps from '@/components/bookings/NextSteps';
-import AdventureAddOns from '@/components/bookings/AdventureAddOns';
-import ShareTheVision from '@/components/bookings/ShareTheVision';
-import HelpSection from '@/components/bookings/HelpSection';
+import { useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
+import toast from 'react-hot-toast';
+import AdventureAddOns from './AdventureAddOns';
+import BookingProgress from './BookingProgress';
+import BookingSummary from './BookingSummary';
+import NextSteps from './NextSteps';
+import ShareTheVision from './ShareTheVision';
+import TrackingForm from './TrackingForm';
+import { bookingApi } from '@/services/api';
+import { getErrorMessage } from '@/services/errors';
+import type { Booking } from '@/types';
 
-export default function TrackBookingClient() {
-    const [booking, setBooking] = useState<any>(null);
+export default function TrackBookingClient({ initialReference }: { initialReference: string }) {
+    const [booking, setBooking] = useState<Booking | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState('');
 
-    const handleTrack = async (bookingNumber: string, email: string) => {
+    const handleTrack = async (reference: string, email: string) => {
         setIsLoading(true);
+        setError('');
         try {
-            const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
-            const response = await axios.get(`${apiBaseUrl}/bookings/track`, {
-                params: { bookingNumber, email },
-            });
-            if (response.data.success) {
-                setBooking(response.data.data);
-                toast.success('Expedition details retrieved!');
-            }
-        } catch (error: any) {
-            const message = error.response?.data?.message || 'Could not find booking. Please check your details.';
-            toast.error(message);
+            setBooking((await bookingApi.track(reference, email)).data.data);
+            toast.success('Booking found');
+        } catch (err) {
+            setError(getErrorMessage(err, 'Could not look up your booking. Please try again.'));
         } finally {
             setIsLoading(false);
         }
     };
 
+    if (!booking) {
+        return <TrackingForm onTrack={handleTrack} isLoading={isLoading} error={error} initialReference={initialReference} />;
+    }
+
     return (
-        <div className="min-h-screen pb-20" style={{ background: 'var(--color-surface)' }}>
-            {/* Hero */}
-            <div 
-                className="page-header section-padding"
-                style={{ backgroundImage: "url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=2070&auto=format&fit=crop')" }}
-            >
-                <div className="container-max text-center">
-                    <span className="section-tag justify-center">
-                        <span className="section-tag-line" />
-                        Live Tracking
-                        <span className="section-tag-line" />
-                    </span>
-                    <h1 className="font-display text-4xl md:text-6xl font-bold text-white mt-2 mb-3">
-                        Track Your Booking
-                    </h1>
-                    <p className="text-gray-400 text-sm uppercase tracking-widest font-bold">
-                        Retrieve your expedition details
-                    </p>
+        <div className="animate-fade-in pt-10">
+            <div className="mb-8 text-center">
+                <p className="mb-1 text-xs font-bold uppercase tracking-widest text-text-muted">Booking reference</p>
+                <h2 className="font-display text-2xl font-bold">{booking.bookingNumber}</h2>
+            </div>
+
+            <BookingProgress status={booking.status} />
+
+            <div className="grid gap-6 lg:grid-cols-3">
+                <div className="space-y-6 lg:col-span-2">
+                    <BookingSummary booking={booking} />
+                    <NextSteps status={booking.status} />
+                </div>
+                <div className="space-y-6">
+                    <AdventureAddOns addOns={booking.addOns} />
+                    <ShareTheVision bookingNumber={booking.bookingNumber} />
                 </div>
             </div>
 
-            {/* Tracking Form */}
-            {!booking && (
-                <div className="container-max px-6">
-                    <TrackingForm onTrack={handleTrack} isLoading={isLoading} />
-                </div>
-            )}
-
-            {/* Tracking Results */}
-            {booking && (
-                <div className="container-max px-6 mt-12 animate-fade-in-up">
-                    {/* Reference header */}
-                    <div className="text-center mb-10">
-                        <span className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-2">
-                            Booking Connected
-                        </span>
-                        <h2 className="font-display text-2xl font-bold text-[var(--color-dark)]">
-                            {booking.bookingNumber}
-                        </h2>
-                    </div>
-
-                    {/* Progress stepper */}
-                    <div className="mb-10">
-                        <BookingProgress status={booking.status} />
-                    </div>
-
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                        <div className="lg:col-span-2 space-y-6">
-                            <BookingSummary booking={booking} />
-                            <NextSteps />
-                        </div>
-                        <div className="space-y-6">
-                            <AdventureAddOns />
-                            <ShareTheVision />
-                        </div>
-                    </div>
-
-                    <div className="flex justify-center mt-10">
-                        <button
-                            onClick={() => setBooking(null)}
-                            className="text-[11px] font-bold uppercase tracking-widest text-[var(--color-primary)] border-b-2 border-[var(--color-primary)] pb-0.5 hover:text-[var(--color-primary-light)] hover:border-[var(--color-primary-light)] transition-all"
-                        >
-                            ← Track another booking
-                        </button>
-                    </div>
-                </div>
-            )}
-
-            <div className="container-max px-6 mt-8">
-                <HelpSection />
+            <div className="mt-8 flex justify-center">
+                <button type="button" onClick={() => setBooking(null)} className="btn btn-outline">
+                    <ArrowLeft size={16} aria-hidden /> Track another booking
+                </button>
             </div>
         </div>
     );

@@ -1,25 +1,17 @@
-'use client';
-
-import React from 'react';
 import { Star } from 'lucide-react';
+import { whatsappUrl } from '@/lib/site';
 
-export default function ShareTheVision() {
+export default function ShareTheVision({ bookingNumber }: { bookingNumber: string }) {
     return (
-        <div className="bg-[#ffebcc] rounded-3xl p-8 shadow-sm mt-6">
-            <h3 className="text-xl font-display font-medium text-[#333] mb-3">Share the Vision</h3>
-            <p className="text-[11px] text-gray-600 leading-relaxed mb-6">
-                Help fellow explorers find their way. Review your booking experience so far.
-            </p>
-            
-            <div className="flex gap-1 mb-8">
-                {[...Array(5)].map((_, i) => (
-                    <Star key={i} size={16} className="text-[#333] fill-[#333]" />
-                ))}
+        <section className="rounded-2xl border border-border bg-surface-alt p-6">
+            <h3 className="font-display mb-2 text-xl font-bold">Share the Vision</h3>
+            <p className="mb-4 text-sm leading-relaxed">Help fellow explorers find their way. Tell us about your booking experience so far.</p>
+            <div className="mb-5 flex gap-1" aria-hidden>
+                {Array.from({ length: 5 }, (_, i) => <Star key={i} size={16} className="fill-accent text-accent" />)}
             </div>
-
-            <button className="w-full bg-[#1a1a1a] text-white font-bold py-3 rounded-lg text-sm hover:bg-black transition-all">
-                WRITE REVIEW
-            </button>
-        </div>
+            <a href={whatsappUrl(`Hello, here is my review for booking ${bookingNumber}: `)} target="_blank" rel="noopener noreferrer" className="btn btn-primary btn-full">
+                Write a review
+            </a>
+        </section>
     );
 }
